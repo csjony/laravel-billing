@@ -1,0 +1,49 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: billing
+      POSTGRES_PASSWORD: postgres
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 2s
+      retries: 15
+
+  app:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      APP_KEY: ${APP_KEY:?Set APP_KEY (php artisan key:generate --show)}
+      APP_ENV: production
+      APP_DEBUG: "false"
+      LOG_CHANNEL: stderr
+      DB_CONNECTION: pgsql
+      DB_HOST: db
+      DB_DATABASE: billing
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      CACHE_STORE: database
+      SESSION_DRIVER: array
+      BILLING_API_KEY: ${BILLING_API_KEY:?Set BILLING_API_KEY}
+      STRIPE_SECRET: ${STRIPE_SECRET:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  scheduler:
+    build: .
+    command: ["php", "artisan", "schedule:work"]
+    environment:
+      APP_KEY: ${APP_KEY}
+      LOG_CHANNEL: stderr
+      DB_CONNECTION: pgsql
+      DB_HOST: db
+      DB_DATABASE: billing
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      CACHE_STORE: database
+    depends_on:
+      app:
+        condition: service_started
