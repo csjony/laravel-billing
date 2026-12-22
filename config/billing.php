@@ -1,6 +1,9 @@
 <?php
 
 return [
+    // The public demo: made-up customers loaded at start (billing:demo) and a web app at /.
+    'demo' => (bool) env('BILLING_DEMO', false),
+
     // Server-to-server API key. Clients send it as "Authorization: Bearer <key>".
     'api_key' => env('BILLING_API_KEY'),
 

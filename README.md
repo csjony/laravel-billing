@@ -4,6 +4,14 @@ A subscription billing API in Laravel 13 and PostgreSQL: plans, subscriptions, p
 
 > Portfolio project, built with AI-assisted engineering. Use Stripe **test mode** keys only.
 
+## Demo
+
+**[See it working](https://csjony.github.io/laravel-billing/)**: screenshots taken by CI from the running app.
+
+![A prorated upgrade invoice](https://csjony.github.io/laravel-billing/shots/upgrade.png)
+
+With `BILLING_DEMO=true` the app serves a small billing portal at `/` (plain JavaScript in `public/app`, using the same API) and `php artisan billing:demo` loads four made-up customers with some billing history at every start. The demo's API key is handed to the portal, since its data is made up; card payments stay off unless Stripe test keys are set.
+
 ## What it shows
 
 - **Billing rules in one place.** `app/Billing/SubscriptionService.php` holds the domain logic; controllers only validate input and shape output. Broken rules throw `BillingException`, which the API returns as 422 with a readable message.
@@ -22,6 +30,7 @@ All routes except the webhook need `Authorization: Bearer <BILLING_API_KEY>`.
 | Method | Path | What it does |
 |---|---|---|
 | GET | `/api/plans` | Active plans, cheapest first |
+| GET | `/api/customers` | Customers with their subscriptions, paginated |
 | POST | `/api/customers` | Create a customer (`name`, `email`) |
 | GET | `/api/customers/{id}` | One customer |
 | GET | `/api/customers/{id}/invoices` | The customer's invoices, newest first, paginated |

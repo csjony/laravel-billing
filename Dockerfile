@@ -19,4 +19,5 @@ COPY --from=vendor --chown=www-data:www-data /app/vendor ./vendor
 USER www-data
 EXPOSE 8080
 # Migrations run on start; in a larger setup they'd be a separate release step.
-CMD ["sh", "-c", "php artisan migrate --force && php artisan config:cache && php artisan route:cache && apache2-foreground"]
+# docker-start.sh also loads the demo data when BILLING_DEMO=true.
+CMD ["sh", "docker-start.sh"]

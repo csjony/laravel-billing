@@ -14,6 +14,7 @@ Route::post('webhooks/stripe', StripeWebhookController::class)->middleware('thro
 Route::middleware([RequireApiKey::class, 'throttle:api'])->group(function () {
     Route::get('plans', [PlanController::class, 'index']);
 
+    Route::get('customers', [CustomerController::class, 'index']);
     Route::post('customers', [CustomerController::class, 'store']);
     Route::get('customers/{customer}', [CustomerController::class, 'show']);
     Route::get('customers/{customer}/invoices', [CustomerController::class, 'invoices']);

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Billing portal: subscriptions and invoices in Laravel</title>
+<meta name="description" content="A subscription billing API in Laravel and PostgreSQL: plans, prorated upgrades, scheduled downgrades, renewals, invoices with tax and Stripe payments.">
+<link rel="stylesheet" href="demo.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="./">laravel-billing <small>subscription billing</small></a>
+  <nav><a href="https://github.com/csjony/laravel-billing">Source on GitHub</a></nav>
+</div></header>
+<main class="wrap">
+  <section class="hero">
+    <h1>Subscriptions that bill the right amount, every time.</h1>
+    <p>A subscription billing API in Laravel: plans, prorated upgrades, downgrades that wait for renewal, cancellations at period end, renewals that never invoice a period twice, invoices with tax, and Stripe payments with signed, idempotent webhooks. The demo adds a small billing portal on top of the API.</p>
+    <p id="live" style="margin-top:18px" hidden><a id="live-link" href="#"><button class="primary" type="button">Open the live app</button></a>
+      <span class="muted" style="font-size:13px;margin-left:8px">It runs on a free server that sleeps when idle, so the first visit can take about a minute. No sign-in needed. Card payments are off in the demo.</span></p>
+    <div class="chips"><span class="chip">PHP 8.3</span><span class="chip">Laravel 13</span><span class="chip">PostgreSQL</span><span class="chip">Proration</span><span class="chip">Stripe PaymentIntents</span><span class="chip">Signed webhooks</span><span class="chip">PHPUnit</span><span class="chip">Pint</span></div>
+  </section>
+  <section>
+    <div class="shots">
+      <figure><img src="shots/upgrade.png" alt="A prorated upgrade invoice"><figcaption>Upgrade now: a credit for unused time on the old plan and a charge for the same time on the new one</figcaption></figure>
+      <figure><img src="shots/portal.png" alt="A customer's subscription and invoices"><figcaption>A customer's subscription, plans, and invoices with tax</figcaption></figure>
+      <figure><img src="shots/downgrade.png" alt="A downgrade scheduled for renewal"><figcaption>Downgrades wait for renewal, so nothing already paid for is lost</figcaption></figure>
+    </div>
+  </section>
+</main>
+<footer class="wrap">laravel-billing is a portfolio project by Md. Jamshedul Hoque, built with AI-assisted engineering.</footer>
+<script>
+  // Set by the Demo site workflow once the app is hosted.
+  fetch('live.json').then((r) => r.ok ? r.json() : null).then((c) => {
+    if (c && c.url) { document.getElementById('live-link').href = c.url; document.getElementById('live').hidden = false; }
+  }).catch(() => {});
+</script>
+</body>
+</html>

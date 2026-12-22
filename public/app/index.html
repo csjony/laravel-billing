@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Billing portal: subscriptions and invoices</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23e11d48'/%3E%3Crect x='8' y='10' width='16' height='12' rx='2' stroke='white' stroke-width='2' fill='none'/%3E%3Cpath d='M8 14h16' stroke='white' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/app/app.css">
+</head>
+<body>
+<div class="demo-banner">Public demo with made-up customers. It starts over whenever the server restarts. Card payments are off here. <a href="https://github.com/csjony/laravel-billing">Source on GitHub</a></div>
+<header class="top"><div class="wrap">
+  <span class="brand"><span class="mark">$</span> Billing portal</span>
+  <label class="pick">Customer <select id="customer"></select></label>
+</div></header>
+<main class="wrap">
+  <div class="grid">
+    <section class="card">
+      <h2>Subscription</h2>
+      <div id="sub"></div>
+      <div id="sub-msg" class="msg" hidden></div>
+    </section>
+    <section class="card">
+      <h2>Plans</h2>
+      <div id="plans" class="plans"></div>
+    </section>
+  </div>
+  <section class="card">
+    <h2>Invoices</h2>
+    <div id="invoices"></div>
+  </section>
+  <section class="card">
+    <h2>New customer</h2>
+    <form id="new-customer" class="inline">
+      <input id="c-name" placeholder="Name" maxlength="200" required>
+      <input id="c-email" type="email" placeholder="Email" required>
+      <button>Add</button>
+    </form>
+  </section>
+</main>
+<script src="/app/app.js"></script>
+</body>
+</html>

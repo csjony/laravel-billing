@@ -10,6 +10,13 @@ use Illuminate\Http\Request;
 
 class CustomerController extends Controller
 {
+    public function index()
+    {
+        return CustomerResource::collection(
+            Customer::with('subscriptions.plan', 'subscriptions.pendingPlan')->orderBy('id')->paginate(50)
+        );
+    }
+
     public function store(Request $request)
     {
         $data = $request->validate([
@@ -22,7 +29,7 @@ class CustomerController extends Controller
 
     public function show(Customer $customer)
     {
-        return new CustomerResource($customer);
+        return new CustomerResource($customer->load('subscriptions.plan', 'subscriptions.pendingPlan'));
     }
 
     public function invoices(Customer $customer)
