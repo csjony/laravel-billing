@@ -14,7 +14,7 @@ await page.screenshot({ path: `${out}/portal.png` });
 
 // Lena is on Starter: upgrade her to Pro now, with a prorated invoice.
 await page.locator('#customer').selectOption({ label: 'Lena Novak' });
-await page.getByText('Lena Novak').first().waitFor();
+await page.locator('#sub').getByText('lena@novak.example').waitFor();
 await page.locator('[data-plan="pro-monthly"]').click();
 await page.locator('.inv.fresh').waitFor();
 await page.screenshot({ path: `${out}/upgrade.png`, fullPage: true });
