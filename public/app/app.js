@@ -614,7 +614,7 @@ async function route() {
   const [key, title, fn] = ROUTES[page] ?? ROUTES[''];
   document.querySelectorAll('#nav a').forEach((a) => a.classList.toggle('on', a.dataset.view === key));
   $('title').textContent = title;
-  if (lastPage !== key) { $('subtitle').textContent = ''; $('actions').innerHTML = ''; window.scrollTo(0, 0); }
+  if (lastPage !== key) { $('toast').hidden = true; $('subtitle').textContent = ''; $('actions').innerHTML = ''; window.scrollTo(0, 0); }
   if (!id) $('drawer').hidden = true;
   lastPage = key;
   try {
