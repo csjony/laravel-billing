@@ -22,6 +22,8 @@ final class InvoiceGenerator
         array $lines,
         CarbonImmutable $now,
     ): Invoice {
+        $discount = -array_sum(array_map(fn ($l) => ($l['discount'] ?? false) ? $l['amount_cents'] : 0, $lines));
+        $lines = array_map(fn ($l) => ['description' => $l['description'], 'amount_cents' => $l['amount_cents']], $lines);
         $subtotal = array_sum(array_column($lines, 'amount_cents'));
         if ($subtotal < 0) {
             throw new BillingException('An invoice total cannot be negative.');
@@ -37,6 +39,7 @@ final class InvoiceGenerator
             'status' => $total === 0 ? InvoiceStatus::Paid : InvoiceStatus::Open,
             'currency' => $subscription->plan->currency,
             'subtotal_cents' => $subtotal,
+            'discount_cents' => $discount,
             'tax_cents' => $tax,
             'total_cents' => $total,
             'period_start' => $periodStart,

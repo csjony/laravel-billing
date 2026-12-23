@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable([
     'customer_id', 'subscription_id', 'number', 'reason', 'status', 'currency', 'subtotal_cents',
     'tax_cents', 'total_cents', 'period_start', 'period_end', 'due_at', 'paid_at', 'stripe_payment_intent_id',
+    'discount_cents', 'amount_refunded_cents', 'attempt_count', 'next_attempt_at',
 ])]
 class Invoice extends Model
 {
@@ -19,6 +20,8 @@ class Invoice extends Model
     public const REASON_RENEWAL = 'subscription_cycle';
 
     public const REASON_UPGRADE = 'subscription_update';
+
+    public const REASON_SEATS = 'seats_added';
 
     protected function casts(): array
     {
@@ -31,6 +34,10 @@ class Invoice extends Model
             'period_end' => 'immutable_datetime',
             'due_at' => 'immutable_datetime',
             'paid_at' => 'immutable_datetime',
+            'next_attempt_at' => 'immutable_datetime',
+            'discount_cents' => 'integer',
+            'amount_refunded_cents' => 'integer',
+            'attempt_count' => 'integer',
         ];
     }
 
@@ -47,5 +54,15 @@ class Invoice extends Model
     public function lines(): HasMany
     {
         return $this->hasMany(InvoiceLine::class);
+    }
+
+    public function attempts(): HasMany
+    {
+        return $this->hasMany(PaymentAttempt::class);
+    }
+
+    public function creditNotes(): HasMany
+    {
+        return $this->hasMany(CreditNote::class);
     }
 }

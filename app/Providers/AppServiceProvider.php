@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Billing\Collections\PaymentCollector;
+use App\Billing\Collections\SimulatedCards;
 use App\Billing\Payments\PaymentGateway;
 use App\Billing\Payments\StripeGateway;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -14,6 +16,9 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(PaymentGateway::class, StripeGateway::class);
+        // Recurring charges go through this interface. The demo and the tests use a simulated
+        // card network; a Stripe off-session adapter would take its place in production.
+        $this->app->bind(PaymentCollector::class, SimulatedCards::class);
     }
 
     public function boot(): void

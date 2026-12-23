@@ -2,21 +2,14 @@
 
 namespace Database\Seeders;
 
-use App\Models\Plan;
+use App\Billing\Demo\Catalog;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
+    /** Plans and coupons; no customers. */
     public function run(): void
     {
-        $plans = [
-            ['code' => 'starter-monthly', 'name' => 'Starter', 'price_cents' => 900, 'interval' => 'month'],
-            ['code' => 'pro-monthly', 'name' => 'Pro', 'price_cents' => 2900, 'interval' => 'month'],
-            ['code' => 'pro-yearly', 'name' => 'Pro (yearly)', 'price_cents' => 29000, 'interval' => 'year'],
-        ];
-
-        foreach ($plans as $plan) {
-            Plan::updateOrCreate(['code' => $plan['code']], $plan + ['currency' => 'USD', 'active' => true]);
-        }
+        Catalog::install();
     }
 }

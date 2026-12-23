@@ -13,7 +13,10 @@ class CustomerResource extends JsonResource
             'id' => $this->id,
             'name' => $this->name,
             'email' => $this->email,
+            'country' => $this->country,
+            'card' => $this->card_last4 ? ['brand' => $this->card_brand, 'last4' => $this->card_last4] : null,
             'created_at' => $this->created_at,
+            'subscription' => new SubscriptionResource($this->whenLoaded('currentSubscription')),
             'subscriptions' => SubscriptionResource::collection($this->whenLoaded('subscriptions')),
         ];
     }

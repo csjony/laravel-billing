@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Controllers\Api\CatalogController;
 use App\Http\Controllers\Api\CustomerController;
+use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\InvoiceController;
 use App\Http\Controllers\Api\PlanController;
 use App\Http\Controllers\Api\StripeWebhookController;
@@ -12,19 +14,28 @@ use Illuminate\Support\Facades\Route;
 Route::post('webhooks/stripe', StripeWebhookController::class)->middleware('throttle:webhooks');
 
 Route::middleware([RequireApiKey::class, 'throttle:api'])->group(function () {
+    Route::get('dashboard', DashboardController::class);
     Route::get('plans', [PlanController::class, 'index']);
+    Route::get('coupons', [CatalogController::class, 'coupons']);
+    Route::get('events', [CatalogController::class, 'events']);
 
     Route::get('customers', [CustomerController::class, 'index']);
     Route::post('customers', [CustomerController::class, 'store']);
     Route::get('customers/{customer}', [CustomerController::class, 'show']);
     Route::get('customers/{customer}/invoices', [CustomerController::class, 'invoices']);
+    Route::put('customers/{customer}/card', [CustomerController::class, 'updateCard']);
     Route::post('customers/{customer}/subscriptions', [SubscriptionController::class, 'store']);
 
     Route::get('subscriptions/{subscription}', [SubscriptionController::class, 'show']);
     Route::post('subscriptions/{subscription}/cancel', [SubscriptionController::class, 'cancel']);
     Route::post('subscriptions/{subscription}/resume', [SubscriptionController::class, 'resume']);
     Route::post('subscriptions/{subscription}/change-plan', [SubscriptionController::class, 'changePlan']);
+    Route::post('subscriptions/{subscription}/seats', [SubscriptionController::class, 'changeSeats']);
+    Route::post('subscriptions/{subscription}/coupon', [SubscriptionController::class, 'applyCoupon']);
 
+    Route::get('invoices', [InvoiceController::class, 'index']);
     Route::get('invoices/{invoice}', [InvoiceController::class, 'show']);
     Route::post('invoices/{invoice}/pay', [InvoiceController::class, 'pay']);
+    Route::post('invoices/{invoice}/retry', [InvoiceController::class, 'retry']);
+    Route::post('invoices/{invoice}/refund', [InvoiceController::class, 'refund']);
 });

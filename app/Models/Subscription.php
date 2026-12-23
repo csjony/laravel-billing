@@ -11,7 +11,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
     'customer_id', 'plan_id', 'pending_plan_id', 'status', 'billing_anchor', 'current_period_start',
-    'current_period_end', 'cancel_at_period_end', 'canceled_at',
+    'current_period_end', 'cancel_at_period_end', 'canceled_at', 'quantity', 'pending_quantity', 'trial_ends_at',
+    'coupon_id', 'discount_ends_at', 'mrr_cents', 'cancel_reason',
 ])]
 class Subscription extends Model
 {
@@ -26,6 +27,11 @@ class Subscription extends Model
             'current_period_end' => 'immutable_datetime',
             'cancel_at_period_end' => 'boolean',
             'canceled_at' => 'immutable_datetime',
+            'trial_ends_at' => 'immutable_datetime',
+            'discount_ends_at' => 'immutable_datetime',
+            'quantity' => 'integer',
+            'pending_quantity' => 'integer',
+            'mrr_cents' => 'integer',
         ];
     }
 
@@ -47,5 +53,15 @@ class Subscription extends Model
     public function invoices(): HasMany
     {
         return $this->hasMany(Invoice::class);
+    }
+
+    public function coupon(): BelongsTo
+    {
+        return $this->belongsTo(Coupon::class);
+    }
+
+    public function events(): HasMany
+    {
+        return $this->hasMany(SubscriptionEvent::class);
     }
 }

@@ -10,6 +10,6 @@ class PlanController extends Controller
 {
     public function index()
     {
-        return PlanResource::collection(Plan::where('active', true)->orderBy('price_cents')->get());
+        return PlanResource::collection(Plan::where('active', true)->orderBy('tier')->orderBy('interval')->orderBy('price_cents')->get());
     }
 }
