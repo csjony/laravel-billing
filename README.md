@@ -1,29 +1,53 @@
 # laravel-billing
 
-A subscription billing API in Laravel 13 and PostgreSQL: plans, subscriptions, prorated upgrades, scheduled downgrades, renewals, invoices with tax, and card payments through Stripe with signed, idempotent webhooks.
+Subscription billing in Laravel 13 and PostgreSQL: flat and per-seat plans, free trials, prorated upgrades and seat changes, coupons, invoices with tax, card payments that fail and get retried, refunds as credit notes, and MRR, churn and revenue movements rebuilt from an event log. Stripe PaymentIntents and signed, idempotent webhooks for card payments.
 
-> Portfolio project, built with AI-assisted engineering. Use Stripe **test mode** keys only.
+> Portfolio project, built with AI-assisted engineering. The demo company, Lumen Notes, and its customers are made up. Use Stripe **test mode** keys only.
 
 ## Demo
 
-**[Open the live app](https://billing-demo-65fx.onrender.com/)**: runs on a free server that sleeps when idle, so the first visit can take about a minute. The data is made up and resets when it restarts.
+**[Open the live app](https://billing-demo-65fx.onrender.com/)**: a billing console for Lumen Notes, a made-up team notes app, with 14 months of customers. It runs on a free server that sleeps when idle, so the first visit can take about a minute. It resets when it restarts.
 
 **[See it working](https://csjony.github.io/laravel-billing/)**: screenshots taken by CI from the running app.
 
-![A prorated upgrade invoice](https://csjony.github.io/laravel-billing/shots/upgrade.png)
+![The billing overview](https://csjony.github.io/laravel-billing/shots/overview.png)
 
-With `BILLING_DEMO=true` the app serves a small billing portal at `/` (plain JavaScript in `public/app`, using the same API) and `php artisan billing:demo` loads four made-up customers with some billing history at every start. The demo's API key is handed to the portal, since its data is made up; card payments stay off unless Stripe test keys are set.
+Things to try in the live app:
+
+- **Recover a failed payment.** Open a customer under *Past due*, choose *Update card*, pick the card that works, then open the failed invoice and *Charge card now*.
+- **Add seats mid-period.** Open a Team customer and change their seats: you get a prorated invoice for the time left, charged straight away.
+- **Sign up a customer with a bad card.** *New customer* lets you pick one of the simulated cards: one is declined twice and then works, one is always declined. Watch the retries on *Invoices*.
+- **Read the revenue.** *Revenue* shows new, expansion, reactivation, contraction and churn for every month, rebuilt from the event log.
 
 ## What it shows
 
-- **Billing rules in one place.** `app/Billing/SubscriptionService.php` holds the domain logic; controllers only validate input and shape output. Broken rules throw `BillingException`, which the API returns as 422 with a readable message.
+- **Billing rules in one place.** `app/Billing/SubscriptionService.php` holds the subscription rules; controllers only validate input and shape output. A broken rule throws `BillingException`, which the API returns as 422 with a readable message.
 - **Money as integers.** Every amount is in cents. Tax is in basis points and rounded half up, so totals never drift.
 - **Periods that don't drift.** Each subscription keeps a billing anchor: a plan started on Jan 31 renews on Feb 28, then Mar 31, not Mar 28.
-- **Proration.** Upgrades apply now: a credit for unused time on the old plan and a charge for the same time on the new one. Downgrades and monthly-to-yearly switches wait for renewal, so customers keep what they paid for.
-- **Safe renewals.** `php artisan billing:renew` (scheduled every 15 minutes) locks each subscription row, applies scheduled cancellations and plan changes, catches up on missed periods, and invoices each period exactly once (a unique index backs this up). It also marks subscriptions with overdue invoices as past due.
-- **Stripe without double charges.** Paying an invoice creates a PaymentIntent with an idempotency key tied to the invoice and amount, so retries never charge twice. The client secret goes to Stripe.js on the customer's page; no card data touches this server.
+- **Proration.** Upgrades and added seats apply now, with an invoice for the time left in the period. Downgrades, fewer seats and monthly-to-yearly switches wait for the renewal, so customers keep what they paid for.
+- **Trials and coupons.** A plan can start with a free trial that turns into the first invoice when it ends; a customer coming back doesn't get a second one. Coupons take a percentage or an amount off once, for some months, or for good, with a redemption limit that holds under concurrent sign-ups.
+- **Failed payments.** New invoices are charged from the card on file. A decline puts the subscription past due and schedules retries after 3, 5 and 7 days (`config/billing.php`). A later payment brings it back to active; after the last failed try the invoice is written off and the subscription ends as involuntary churn.
+- **Refunds.** Full or partial refunds of a paid invoice, each a numbered credit note with a reason, never more than what's left to refund.
+- **MRR from an event log.** Every change to a subscription writes an event with its MRR before and after. MRR on any day is the sum of the changes up to then, so the monthly movements (new, expansion, reactivation, contraction, churn), churn rates and trial conversion all come from the same records (`app/Billing/Metrics.php`).
+- **Safe renewals.** `php artisan billing:renew` (scheduled every 15 minutes) locks each subscription row, converts finished trials, applies scheduled cancellations, plan and seat changes, ends expired discounts, catches up on missed periods, and invoices each period exactly once (a unique index backs this up). Then it charges new invoices and retries the ones that are due.
+- **Stripe without double charges.** Paying an invoice through Stripe creates a PaymentIntent with an idempotency key tied to the invoice and amount, so retries never charge twice. No card data touches this server.
 - **Webhooks done properly.** The `Stripe-Signature` header is checked with HMAC-SHA256 and a 5-minute replay window. Each event is recorded and applied in one transaction, keyed by event id, so Stripe's retries are processed once. An amount or currency that doesn't match the invoice is logged and never marks it paid.
-- **Tests.** 34 PHPUnit tests on a real PostgreSQL database: billing periods, tax rounding, the full subscription lifecycle with time travel, the Stripe request (faked HTTP), and every webhook path. Pint keeps the style consistent; CI runs both and builds the Docker image.
+- **A demo that obeys the rules.** `app/Billing/Demo/DemoBuilder.php` simulates 14 months day by day (sign-ups, trials, upgrades, seats, coupons, declines, refunds, cancellations, comebacks) through the real services, in an in-memory SQLite database, then copies the result to PostgreSQL in batches. A test checks every invoice and every MRR figure in that history.
+- **Tests.** 49 PHPUnit tests on a real PostgreSQL database: billing periods, tax rounding, the subscription lifecycle with time travel, trials, seats, coupons, retries and write-offs, refunds, MRR movements, the Stripe request (faked HTTP), every webhook path, and the consistency of the simulated history. Pint keeps the style consistent; CI runs both and builds the Docker image.
+
+```mermaid
+flowchart LR
+  API[REST API] --> S[SubscriptionService]
+  R[billing:renew] --> S
+  S --> I[InvoiceGenerator]
+  S --> E[(subscription_events)]
+  R --> D[DunningService]
+  D --> C[PaymentCollector]
+  D --> S
+  F[RefundService] --> N[(credit_notes)]
+  W[Stripe webhook] --> H[StripeEventHandler]
+  E --> M[Metrics: MRR, churn, movements]
+```
 
 ## API
 
@@ -31,17 +55,26 @@ All routes except the webhook need `Authorization: Bearer <BILLING_API_KEY>`.
 
 | Method | Path | What it does |
 |---|---|---|
-| GET | `/api/plans` | Active plans, cheapest first |
-| GET | `/api/customers` | Customers with their subscriptions, paginated |
-| POST | `/api/customers` | Create a customer (`name`, `email`) |
-| GET | `/api/customers/{id}` | One customer |
-| GET | `/api/customers/{id}/invoices` | The customer's invoices, newest first, paginated |
-| POST | `/api/customers/{id}/subscriptions` | Subscribe to a plan (`plan` code) and invoice the first period |
-| GET | `/api/subscriptions/{id}` | One subscription, with any scheduled plan |
-| POST | `/api/subscriptions/{id}/change-plan` | Upgrade now with proration, or schedule a downgrade |
-| POST | `/api/subscriptions/{id}/cancel` | Cancel at period end (default) or now (`at_period_end: false`, voids open invoices) |
+| GET | `/api/dashboard` | MRR, run rate, churn, trial conversion, 12 months of MRR movements, plan mix, aging, what needs attention, recent changes |
+| GET | `/api/plans` | Active plans |
+| GET | `/api/coupons` | Coupons with how often they've been used |
+| GET | `/api/events` | Every subscription change with its MRR effect (`type` filter), paginated |
+| GET | `/api/customers` | Customers with their current subscription (`status`, `q`, `sort`), with counts per status |
+| POST | `/api/customers` | Create a customer (`name`, `email`, `country`) |
+| GET | `/api/customers/{id}` | One customer: subscriptions, invoices, history and what they've paid |
+| PUT | `/api/customers/{id}/card` | Save the card on file |
+| GET | `/api/customers/{id}/invoices` | The customer's invoices, paginated |
+| POST | `/api/customers/{id}/subscriptions` | Subscribe (`plan`, `seats`, `coupon`, `trial`) |
+| GET | `/api/subscriptions/{id}` | One subscription, with any scheduled plan or seat change |
+| POST | `/api/subscriptions/{id}/change-plan` | Upgrade now with proration, or schedule a downgrade (`plan`, `seats`) |
+| POST | `/api/subscriptions/{id}/seats` | Add seats now with proration, or remove them at renewal |
+| POST | `/api/subscriptions/{id}/coupon` | Apply a coupon from the next invoice |
+| POST | `/api/subscriptions/{id}/cancel` | Cancel at period end (default) or now, with a `reason` |
 | POST | `/api/subscriptions/{id}/resume` | Undo a cancellation set for period end |
-| GET | `/api/invoices/{id}` | One invoice with its lines |
+| GET | `/api/invoices` | Invoices (`view`: open, retrying, paid, refunded, uncollectible, void; `q`), with counts |
+| GET | `/api/invoices/{id}` | One invoice: lines, payment tries and credit notes |
+| POST | `/api/invoices/{id}/retry` | Charge the card on file now |
+| POST | `/api/invoices/{id}/refund` | Refund all or part (`amount_cents`, `reason`, `memo`) |
 | POST | `/api/invoices/{id}/pay` | Create a Stripe PaymentIntent and return its client secret |
 | POST | `/api/webhooks/stripe` | Stripe events: `payment_intent.succeeded`, `payment_intent.payment_failed` |
 
@@ -51,7 +84,7 @@ Example:
 curl -s localhost:8000/api/customers -H "Authorization: Bearer $BILLING_API_KEY" \
   -H 'Content-Type: application/json' -d '{"name":"Acme","email":"billing@acme.test"}'
 curl -s localhost:8000/api/customers/1/subscriptions -H "Authorization: Bearer $BILLING_API_KEY" \
-  -H 'Content-Type: application/json' -d '{"plan":"pro-monthly"}'
+  -H 'Content-Type: application/json' -d '{"plan":"team-monthly","seats":5,"coupon":"LAUNCH25"}'
 ```
 
 ## Run it
@@ -62,10 +95,12 @@ Needs PHP 8.3, Composer and PostgreSQL.
 composer install
 cp .env.example .env && php artisan key:generate
 # set DB_* and BILLING_API_KEY in .env
-php artisan migrate --seed      # adds three sample plans
+php artisan migrate --seed      # adds the plans and coupons
 php artisan serve
-php artisan schedule:work       # in another terminal, runs renewals
+php artisan schedule:work       # in another terminal, runs renewals and retries
 ```
+
+To load the demo history locally, set `BILLING_DEMO=true` and run `php artisan billing:demo`; it takes a few seconds and replaces all billing data. With `BILLING_DEMO=true` the console is served at `/`.
 
 Tests use a `billing_test` database (see `phpunit.xml`):
 
@@ -80,9 +115,9 @@ With Docker:
 APP_KEY=$(php artisan key:generate --show) BILLING_API_KEY=change-me docker compose up --build
 ```
 
-### Stripe test mode
+### Card payments
 
-Put an `sk_test_...` key in `STRIPE_SECRET`. Forward webhooks with the Stripe CLI and copy the `whsec_...` it prints into `STRIPE_WEBHOOK_SECRET`:
+Recurring charges go through the `PaymentCollector` interface. The demo and the tests use `SimulatedCards`, a made-up card network that behaves like a payment provider's test cards (ending 0002 is always declined, 9995 fails twice and then works, 0069 is expired). A production setup would bind a Stripe off-session adapter in its place. One-off payments already use Stripe: put an `sk_test_...` key in `STRIPE_SECRET`, forward webhooks with the Stripe CLI and copy the `whsec_...` it prints into `STRIPE_WEBHOOK_SECRET`:
 
 ```bash
 stripe listen --forward-to localhost:8000/api/webhooks/stripe
@@ -91,15 +126,17 @@ stripe listen --forward-to localhost:8000/api/webhooks/stripe
 ## Layout
 
 ```
-app/Billing/                  domain: periods, invoices, subscriptions
-app/Billing/Payments/         payment gateway interface and the Stripe implementation
+app/Billing/                  subscriptions, invoices, refunds, billing periods, metrics
+app/Billing/Collections/      card collector interface, simulated cards, retries
+app/Billing/Payments/         Stripe PaymentIntents
 app/Billing/Webhooks/         signature check and event handling
+app/Billing/Demo/             the Lumen Notes catalog and the 14-month simulation
 app/Http/Controllers/Api/     thin controllers
-app/Console/Commands/         billing:renew
+public/app/                   the billing console (plain JavaScript, no build step)
 database/migrations/          schema with the constraints the rules rely on
 tests/                        unit and feature tests
 ```
 
 ## Not included
 
-Dunning emails and automatic retries, refunds and credit notes, multiple currencies per customer, and tax by country. The structure leaves room for each: they'd be new services next to the existing ones.
+Emails to customers about failed payments, multiple currencies per customer, tax by country, and usage-based pricing. Each would be a new service next to the existing ones.

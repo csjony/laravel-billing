@@ -3,41 +3,33 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Billing portal: subscriptions and invoices</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23e11d48'/%3E%3Crect x='8' y='10' width='16' height='12' rx='2' stroke='white' stroke-width='2' fill='none'/%3E%3Cpath d='M8 14h16' stroke='white' stroke-width='2'/%3E%3C/svg%3E">
+<title>Lumen Notes billing · subscriptions, invoices and revenue</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f46e5'/%3E%3Crect x='8' y='10' width='16' height='12' rx='2' stroke='white' stroke-width='2' fill='none'/%3E%3Cpath d='M8 14h16' stroke='white' stroke-width='2'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="/app/app.css">
 </head>
 <body>
-<div class="demo-banner">Public demo with made-up customers. It starts over whenever the server restarts. Card payments are off here. <a href="https://github.com/csjony/laravel-billing">Source on GitHub</a></div>
-<header class="top"><div class="wrap">
-  <span class="brand"><span class="mark">$</span> Billing portal</span>
-  <label class="pick">Customer <select id="customer"></select></label>
-</div></header>
-<main class="wrap">
-  <div class="grid">
-    <section class="card">
-      <h2>Subscription</h2>
-      <div id="sub"></div>
-      <div id="sub-msg" class="msg" hidden></div>
-    </section>
-    <section class="card">
-      <h2>Plans</h2>
-      <div id="plans" class="plans"></div>
-    </section>
+<div id="banner" class="banner" hidden>Public demo: Lumen Notes and its customers are made up, with 14 months of history. Cards are simulated, and it resets when the server restarts. <a href="https://github.com/csjony/laravel-billing">Source on GitHub</a></div>
+<div class="shell">
+  <aside class="side">
+    <div class="brand"><span class="logo">L</span><div><b>Lumen Notes</b><small>Billing</small></div></div>
+    <nav id="nav">
+      <a href="#/" data-view="home"><i>◫</i>Overview</a>
+      <a href="#/customers" data-view="customers"><i>☺</i>Customers</a>
+      <a href="#/invoices" data-view="invoices"><i>▤</i>Invoices <span id="nav-retry" class="pill warn" hidden></span></a>
+      <a href="#/revenue" data-view="revenue"><i>↗</i>Revenue</a>
+      <a href="#/plans" data-view="plans"><i>◇</i>Plans and coupons</a>
+      <a href="#/activity" data-view="activity"><i>☰</i>Activity</a>
+    </nav>
+    <div class="side-foot">Laravel · PHP 8.3 · PostgreSQL<br>Proration, retries, credit notes, MRR from an event log</div>
+  </aside>
+  <div class="main">
+    <header class="top"><div><h1 id="title">Overview</h1><p id="subtitle" class="muted"></p></div><div id="actions" class="actions"></div></header>
+    <main id="view"></main>
   </div>
-  <section class="card">
-    <h2>Invoices</h2>
-    <div id="invoices"></div>
-  </section>
-  <section class="card">
-    <h2>New customer</h2>
-    <form id="new-customer" class="inline">
-      <input id="c-name" placeholder="Name" maxlength="200" required>
-      <input id="c-email" type="email" placeholder="Email" required>
-      <button>Add</button>
-    </form>
-  </section>
-</main>
-<script src="/app/app.js"></script>
+</div>
+<div id="drawer" class="drawer" hidden><div class="drawer-card" role="dialog" aria-modal="true"></div></div>
+<div id="modal" class="modal" hidden><div class="modal-card" role="dialog" aria-modal="true"></div></div>
+<div id="toast" class="toast" hidden></div>
+<script type="module" src="/app/app.js"></script>
 </body>
 </html>

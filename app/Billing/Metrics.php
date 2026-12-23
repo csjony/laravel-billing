@@ -18,11 +18,11 @@ use Illuminate\Support\Facades\DB;
 final class Metrics
 {
     /** Event types that start or end a customer's revenue; every other change is expansion or contraction. */
-    private const new = [Event::NEW];
+    private const STARTS = [Event::NEW];
 
-    private const REACTIVATION = [Event::REACTIVATION];
+    private const RETURNS = [Event::REACTIVATION];
 
-    private const CHURN = [Event::CHURN];
+    private const ENDS = [Event::CHURN];
 
     public function mrrAt(CarbonImmutable $at): int
     {
@@ -39,7 +39,7 @@ final class Metrics
         $payingMonthAgo = $this->payingAt($monthAgo);
 
         $moves = $this->movements($monthAgo, $now);
-        $churned = Event::whereIn('type', self::CHURN)->whereBetween('occurred_at', [$monthAgo, $now])->where('mrr_before_cents', '>', 0)->count();
+        $churned = Event::whereIn('type', self::ENDS)->whereBetween('occurred_at', [$monthAgo, $now])->where('mrr_before_cents', '>', 0)->count();
 
         $trials = $this->trialConversion($now->subDays(90), $now);
         $collected = (int) DB::table('payment_attempts')->where('status', 'succeeded')->whereBetween('attempted_at', [$monthAgo, $now])->sum('amount_cents');
@@ -99,9 +99,9 @@ final class Metrics
         $out = ['new' => 0, 'expansion' => 0, 'reactivation' => 0, 'contraction' => 0, 'churn' => 0];
         foreach ($rows as $row) {
             $key = match (true) {
-                in_array($row->type, self::NEW, true) => 'new',
-                in_array($row->type, self::REACTIVATION, true) => 'reactivation',
-                in_array($row->type, self::CHURN, true) => 'churn',
+                in_array($row->type, self::STARTS, true) => 'new',
+                in_array($row->type, self::RETURNS, true) => 'reactivation',
+                in_array($row->type, self::ENDS, true) => 'churn',
                 (bool) $row->up => 'expansion',
                 default => 'contraction',
             };
