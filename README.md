@@ -6,6 +6,8 @@ A subscription billing API in Laravel 13 and PostgreSQL: plans, subscriptions, p
 
 ## Demo
 
+**[Open the live app](https://billing-demo-65fx.onrender.com/)**: runs on a free server that sleeps when idle, so the first visit can take about a minute. The data is made up and resets when it restarts.
+
 **[See it working](https://csjony.github.io/laravel-billing/)**: screenshots taken by CI from the running app.
 
 ![A prorated upgrade invoice](https://csjony.github.io/laravel-billing/shots/upgrade.png)
