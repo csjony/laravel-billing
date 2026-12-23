@@ -49,7 +49,7 @@ class Coupon extends Model
 
     public function label(): string
     {
-        $off = $this->percent_off !== null ? "{$this->percent_off}% off" : sprintf('%.2f off', $this->amount_off_cents / 100);
+        $off = $this->percent_off !== null ? "{$this->percent_off}% off" : sprintf('$%.2f off', $this->amount_off_cents / 100);
 
         return match ($this->duration) {
             self::ONCE => "$off the first invoice",

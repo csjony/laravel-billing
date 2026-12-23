@@ -349,7 +349,8 @@ final class SubscriptionService
         $sub->save();
         $sub->load('plan', 'coupon');
 
-        $this->invoices->create($sub, Invoice::REASON_RENEWAL, $start, $sub->current_period_end,
+        $reason = $changes && $changes[0][0] === Event::NEW ? Invoice::REASON_SUBSCRIBE : Invoice::REASON_RENEWAL;
+        $this->invoices->create($sub, $reason, $start, $sub->current_period_end,
             $this->periodLines($sub, $start, $sub->current_period_end), $now);
 
         // All changes at one renewal become one event, typed by what changed most.

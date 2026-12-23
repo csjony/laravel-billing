@@ -94,7 +94,7 @@ final class DemoBuilder
 
             // What happens during the day, in time order.
             $todo = [];
-            $signups = $this->poisson((0.22 + 0.6 * $progress) * ($day->isWeekend() ? 0.5 : 1.15));
+            $signups = $this->poisson((0.3 + 0.42 * $progress) * ($day->isWeekend() ? 0.5 : 1.15));
             for ($i = 0; $i < $signups; $i++) {
                 $todo[] = [$day->setTime(mt_rand(8, 21), mt_rand(0, 59)), fn (CarbonImmutable $t) => $this->signup($t, $progress)];
             }
@@ -148,9 +148,9 @@ final class DemoBuilder
     private function signup(CarbonImmutable $t, float $progress): void
     {
         $customer = $this->newCustomer();
-        $code = $this->pick(['starter-monthly' => 34, 'team-monthly' => 36, 'team-yearly' => 8, 'business-monthly' => 15, 'business-yearly' => 7]);
+        $code = $this->pick(['starter-monthly' => 34, 'team-monthly' => 36, 'team-yearly' => 8, 'business-monthly' => 12, 'business-yearly' => 6]);
         $plan = $this->plans[$code];
-        $seats = ! $plan->per_seat ? 1 : (str_starts_with($code, 'team') ? $this->skewed(2, 14) : $this->skewed(5, 45));
+        $seats = ! $plan->per_seat ? 1 : (str_starts_with($code, 'team') ? $this->skewed(2, 14) : $this->skewed(5, 36));
 
         $coupon = null;
         $roll = mt_rand(1, 100);
@@ -253,7 +253,7 @@ final class DemoBuilder
         static $countries = ['US' => 34, 'GB' => 14, 'DE' => 10, 'CA' => 8, 'NL' => 6, 'AU' => 6, 'FR' => 5, 'SE' => 4, 'IE' => 4, 'NZ' => 3, 'ES' => 3, 'DK' => 3];
 
         $n = $this->customerNo++;
-        $name = $first[$n % count($first)].' '.$second[intdiv($n, count($first)) * 7 % count($second)];
+        $name = $first[$n % count($first)].' '.$second[(7 * $n + intdiv($n, count($first))) % count($second)];
         if ($n >= count($first) * count($second)) {
             $name .= ' '.(intdiv($n, count($first) * count($second)) + 1);
         }
@@ -271,9 +271,9 @@ final class DemoBuilder
             // Gets the failed-payment email and puts in a new card a few days later.
             $this->schedule(CarbonImmutable::now()->addDays(mt_rand(20, 75)), fn () => $customer->update(['card_last4' => sprintf('%04d', mt_rand(1000, 8999))]));
         }
-        if (mt_rand(1, 100) <= 7) {
+        if (mt_rand(1, 100) <= 14) {
             // Comes back after canceling, if they cancel.
-            $this->schedule(CarbonImmutable::now()->addDays(mt_rand(90, 300)), function (CarbonImmutable $t) use ($customer) {
+            $this->schedule(CarbonImmutable::now()->addDays(mt_rand(45, 220)), function (CarbonImmutable $t) use ($customer) {
                 if (! $customer->subscriptions()->where('status', '!=', SubscriptionStatus::Canceled)->exists()) {
                     $customer->update(['card_last4' => sprintf('%04d', mt_rand(1000, 8999))]);
                     $this->subscriptions->subscribe($customer, $this->plans[$this->pick(['starter-monthly' => 1, 'team-monthly' => 2])], $t, 1, null, false);

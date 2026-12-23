@@ -202,7 +202,8 @@ async function home() {
     <div class="grid2">
       <div class="panel"><h2>MRR and what moved it <small>last 12 months · hover a month</small></h2>${mrrChart(d.months)}</div>
       <div class="panel"><h2>Needs attention <small>${items.length}</small></h2>
-        <div class="list">${items.map((i) => `<a class="item" href="${i.go}" style="color:inherit"><span class="icon ${i.tone}">${i.icon}</span><div><b>${esc(i.title)}</b><div class="meta">${esc(i.meta)}</div></div><span class="muted">›</span></a>`).join('') || '<div class="empty">Nothing needs you today.</div>'}</div></div>
+        <div class="list">${items.slice(0, 7).map((i) => `<a class="item" href="${i.go}" style="color:inherit"><span class="icon ${i.tone}">${i.icon}</span><div><b>${esc(i.title)}</b><div class="meta">${esc(i.meta)}</div></div><span class="muted">›</span></a>`).join('') || '<div class="empty">Nothing needs you today.</div>'}</div>
+        ${items.length > 7 ? `<p class="small" style="margin:10px 0 0"><a href="#/invoices">${items.length - 7} more</a> <span class="muted">· failed payments are under Invoices, trials and cancellations under Customers</span></p>` : ''}</div>
     </div>
     <div class="grid3">
       <div class="panel"><h2>MRR by plan</h2><div class="bars">${d.plans.map((p) => `<div class="bar-row"><span>${esc(p.name)}</span><div class="bar-track"><div class="bar-fill" style="width:${(100 * p.mrr_cents) / planMax}%"></div></div><span class="num">${usd0(p.mrr_cents)}</span></div>`).join('')}</div>
