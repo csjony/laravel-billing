@@ -1,8 +1,48 @@
-# laravel-billing
+<div align="center">
 
-Subscription billing in Laravel 13 and PostgreSQL: flat and per-seat plans, free trials, prorated upgrades and seat changes, coupons, invoices with tax, card payments that fail and get retried, refunds as credit notes, and MRR, churn and revenue movements rebuilt from an event log. Stripe PaymentIntents and signed, idempotent webhooks for card payments.
+# Billing portal
 
-> Portfolio project, built with AI-assisted engineering. The demo company, Lumen Notes, and its customers are made up. Use Stripe **test mode** keys only.
+**Subscription billing in Laravel and PostgreSQL: trials, per-seat plans, proration, invoices with tax, failed-payment retries, refunds and MRR.**
+
+<p><a href="https://billing-demo-65fx.onrender.com/"><img alt="Live app" src="https://img.shields.io/badge/Live%20app-open-0f766e?style=for-the-badge"></a>
+<a href="https://csjony.github.io/laravel-billing/"><img alt="Demo site" src="https://img.shields.io/badge/Demo%20site-see%20it%20run-1e293b?style=for-the-badge"></a></p>
+
+<p><a href="https://github.com/csjony/laravel-billing/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/csjony/laravel-billing/actions/workflows/ci.yml/badge.svg"></a>
+<a href="https://github.com/csjony/laravel-billing/actions/workflows/pages.yml"><img alt="Demo site build" src="https://github.com/csjony/laravel-billing/actions/workflows/pages.yml/badge.svg"></a><br>
+<img alt="PHP 8.3+" src="https://img.shields.io/badge/PHP%208.3%2B-777BB4?style=flat-square&logo=php&logoColor=white">
+<img alt="Laravel 13" src="https://img.shields.io/badge/Laravel%2013-FF2D20?style=flat-square&logo=laravel&logoColor=white">
+<img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white">
+<img alt="Stripe" src="https://img.shields.io/badge/Stripe-635BFF?style=flat-square&logo=stripe&logoColor=white">
+<img alt="PHPUnit" src="https://img.shields.io/badge/PHPUnit-3C9CD7?style=flat-square">
+<img alt="license MIT" src="https://img.shields.io/badge/license%20MIT-64748b?style=flat-square"></p>
+
+</div>
+
+> Portfolio project, built with AI-assisted engineering. I designed it, reviewed every file and can walk through any part of it. The demo company, Lumen Notes, and its customers are made up. Use Stripe **test mode** keys only.
+
+![Billing portal walkthrough: revenue overview, customers, plans, invoices and recovered payments](docs/walkthrough.gif)
+
+The live app runs on a free server that sleeps when idle, so the first visit can take about a minute; the data is made up and resets when it restarts. The demo site opens instantly: screenshots CI takes of the running app on every push.
+
+## For reviewers
+
+**What it shows, in 30 seconds**
+
+- Billing logic that's easy to get wrong: prorated upgrades and seat changes, renewals, coupons and tax, each in a database transaction.
+- Dunning: failed payments retried on a schedule, with the subscription marked past due and recovered.
+- Stripe integration done safely: PaymentIntents, webhook signature checks with a time tolerance, and idempotent event handling.
+- MRR, churn and revenue movements rebuilt from an event log, with feature tests for each lifecycle path.
+
+**Code worth reading**
+
+| File | Why |
+| --- | --- |
+| [`app/Billing/SubscriptionService.php`](app/Billing/SubscriptionService.php#L120) | `changePlan`: prorated upgrades now, downgrades at renewal |
+| [`app/Billing/Collections/DunningService.php`](app/Billing/Collections/DunningService.php) | Failed-payment retries and recovery |
+| [`app/Billing/Webhooks/StripeSignature.php`](app/Billing/Webhooks/StripeSignature.php) | Webhook signature verification with replay protection |
+| [`app/Billing/InvoiceGenerator.php`](app/Billing/InvoiceGenerator.php) | Invoice lines, discounts and tax |
+| [`app/Billing/Metrics.php`](app/Billing/Metrics.php) | MRR and churn computed from subscription events |
+| [`tests/Feature/SubscriptionLifecycleTest.php`](tests/Feature/SubscriptionLifecycleTest.php) | The subscription lifecycle, step by step |
 
 ## Demo
 
