@@ -34,7 +34,7 @@ await page.locator('input[value="4242"]').check();
 await page.locator('.modal-card .btn.primary').click();
 await page.locator('#toast', { hasText: 'Card saved' }).waitFor();
 await page.locator('.drawer-card .facts', { hasText: '4242' }).waitFor();
-await page.locator('.drawer-card tr[data-inv]').first().click();
+await page.locator('.drawer-card tr[data-inv]', { hasText: 'Retrying' }).first().click();
 await page.locator('[data-act="retry"]').click();
 await page.locator('.drawer-card .badge.ok').waitFor();
 await page.waitForTimeout(300);
