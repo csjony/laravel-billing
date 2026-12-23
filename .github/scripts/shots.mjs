@@ -45,12 +45,14 @@ await page.waitForTimeout(500);
 await shot('invoices');
 
 // Add seats to a Team customer mid-period: a prorated invoice, charged at once.
-await go('customers', 'tr[data-id]');
-await page.locator('#q').fill('');
-await page.locator('[data-status="active"]').click();
-await page.waitForTimeout(400);
-const team = page.locator('tr[data-id]', { hasText: 'Team' }).filter({ hasNotText: 'yearly' }).first();
-await team.click();
+const key = (await (await page.request.get(`${base}demo/config`)).json()).api_key;
+let teamId = null;
+for (let p = 1; !teamId && p <= 10; p++) {
+  const res = await (await page.request.get(`${base}api/customers?status=active&sort=newest&page=${p}`, { headers: { Authorization: `Bearer ${key}`, Accept: 'application/json' } })).json();
+  teamId = res.data.find((c) => c.subscription?.plan?.code === 'team-monthly' && !c.subscription.cancel_at_period_end && !c.subscription.pending_quantity)?.id ?? null;
+  if (p >= res.meta.last_page) break;
+}
+await go(`customers/${teamId}`, '.drawer-card .sub-card');
 await page.locator('[data-act="seats"]').click();
 const seats = page.locator('.modal-card [name="seats"]');
 await seats.fill(String(Number(await seats.inputValue()) + 3));
