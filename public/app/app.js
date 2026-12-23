@@ -28,6 +28,8 @@ const inDays = (v) => {
 };
 
 let KEY = '';
+// True when the user has moved on since a page started loading, so a late answer doesn't draw over the new page.
+const moved = (page, id) => { const [, p = '', i] = location.hash.replace(/^#/, '').split('/'); return p !== page || (id !== undefined && String(i) !== String(id)); };
 async function api(path, { method = 'GET', body } = {}) {
   const r = await fetch(`/api${path}`, {
     method, body: body ? JSON.stringify(body) : undefined,
@@ -176,6 +178,7 @@ function cashChart(months) {
 // ---------- overview ----------
 async function home() {
   const d = await api('/dashboard');
+  if (moved('')) return;
   const o = d.overview;
   updateRetryPill(o.in_retry);
   $('subtitle').textContent = `As of ${time(d.as_of)}`;
@@ -236,6 +239,7 @@ async function customers(id) {
   if (custState.status) qs.set('status', custState.status);
   if (custState.q) qs.set('q', custState.q);
   const res = await api(`/customers?${qs}`);
+  if (moved('customers')) return;
   const c = res.counts;
   $('subtitle').textContent = `${num(c.all)} customers · ${num(c.active + c.past_due)} paying · ${num(c.trialing)} on a trial`;
   const chips = [['', 'All', c.all], ['active', 'Active', c.active], ['trialing', 'Trial', c.trialing], ['past_due', 'Past due', c.past_due], ['canceled', 'Canceled', c.canceled]];
@@ -285,6 +289,7 @@ function pager(meta, go) {
 
 async function showCustomer(id) {
   const res = await api(`/customers/${id}`);
+  if (moved('customers', id)) return;
   const c = res.data;
   const s = c.subscription;
   const live = s && s.status !== 'canceled';
@@ -469,6 +474,7 @@ async function invoices(id) {
   if (invState.view) qs.set('view', invState.view);
   if (invState.q) qs.set('q', invState.q);
   const res = await api(`/invoices?${qs}`);
+  if (moved('invoices')) return;
   const c = res.counts;
   updateRetryPill(c.retrying);
   $('subtitle').textContent = `${num(c.all)} invoices · ${num(c.open)} open · ${num(c.retrying)} with a failed payment`;
@@ -486,6 +492,7 @@ async function invoices(id) {
 
 async function showInvoice(id) {
   const i = (await api(`/invoices/${id}`)).data;
+  if (moved('invoices', id)) return;
   const left = i.total_cents - i.amount_refunded_cents;
   const card = drawer(`
     <div class="drawer-head"><div><h2 class="mono" style="font-size:18px">${esc(i.number)}</h2><div class="muted">${esc(INVOICE_REASON[i.reason] ?? i.reason)} for <a href="#/customers/${i.customer.id}">${esc(i.customer.name)}</a> · ${date(i.created_at)}</div></div><button class="btn ghost x" aria-label="Close">✕</button></div>
