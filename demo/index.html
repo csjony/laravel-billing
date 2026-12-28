@@ -10,7 +10,12 @@
   .points { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; margin: 24px 0 4px; padding: 0; list-style: none; }
   .points li { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 14px 16px; font-size: 14px; color: #4b5563; }
   .points b { display: block; color: #111827; margin-bottom: 3px; }
-  .shots img { border-radius: 10px; }
+  .shots { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+  .shots img { border-radius: 10px; aspect-ratio: 16 / 10; object-fit: cover; object-position: top left; }
+  .shots figure.wide { grid-column: 1 / -1; }
+  .shots figure.wide img { aspect-ratio: auto; }
+  .shots a { display: block; }
+  .shots a:hover img { border-color: #2563eb; }
 </style>
 </head>
 <body>
@@ -33,16 +38,18 @@
     </ul>
   </section>
   <section>
+    <h2>Inside the console</h2>
+    <p class="muted" style="margin-top:-6px">Captured by CI from the running app on every push. Click any picture for full size.</p>
     <div class="shots">
-      <figure><img src="shots/overview.png" alt="Overview"><figcaption>MRR, run rate, churn and trial conversion, with what moved MRR each month and what needs attention today</figcaption></figure>
-      <figure><img src="shots/revenue.png" alt="Revenue"><figcaption>MRR movements by month: new, expansion, reactivation, contraction and churn, plus cash collected against MRR</figcaption></figure>
-      <figure><img src="shots/customers.png" alt="Customers"><figcaption>Customers by status, with their plan, seats, coupon, MRR and what happens next</figcaption></figure>
-      <figure><img src="shots/customer.png" alt="A customer whose payment failed"><figcaption>A customer whose card was declined: the subscription, the retries under way and the full history</figcaption></figure>
-      <figure><img src="shots/recovered.png" alt="A recovered payment"><figcaption>After a new card, one click charges the invoice: the failed tries and the payment that worked</figcaption></figure>
-      <figure><img src="shots/invoices.png" alt="Invoices"><figcaption>Invoices to chase: failed payments being retried, refunds and write-offs</figcaption></figure>
-      <figure><img src="shots/seats.png" alt="Adding seats"><figcaption>Adding seats mid-period: a prorated invoice for the time left, charged straight away</figcaption></figure>
-      <figure><img src="shots/plans.png" alt="Plans and coupons"><figcaption>Per-seat and flat plans, monthly and yearly, with trials, and coupons with their limits</figcaption></figure>
-      <figure><img src="shots/activity.png" alt="Activity"><figcaption>Every change to every subscription, with how much it moved MRR</figcaption></figure>
+      <figure class="wide"><a href="shots/overview.png" title="Open full size"><img src="shots/overview.png" alt="Overview" loading="lazy"></a><figcaption>MRR, run rate, churn and trial conversion, with what moved MRR each month and what needs attention today</figcaption></figure>
+      <figure><a href="shots/revenue.png" title="Open full size"><img src="shots/revenue.png" alt="Revenue" loading="lazy"></a><figcaption>MRR movements by month: new, expansion, reactivation, contraction and churn, plus cash collected against MRR</figcaption></figure>
+      <figure><a href="shots/customers.png" title="Open full size"><img src="shots/customers.png" alt="Customers" loading="lazy"></a><figcaption>Customers by status, with their plan, seats, coupon, MRR and what happens next</figcaption></figure>
+      <figure><a href="shots/customer.png" title="Open full size"><img src="shots/customer.png" alt="A customer whose payment failed" loading="lazy"></a><figcaption>A customer whose card was declined: the subscription, the retries under way and the full history</figcaption></figure>
+      <figure><a href="shots/recovered.png" title="Open full size"><img src="shots/recovered.png" alt="A recovered payment" loading="lazy"></a><figcaption>After a new card, one click charges the invoice: the failed tries and the payment that worked</figcaption></figure>
+      <figure><a href="shots/invoices.png" title="Open full size"><img src="shots/invoices.png" alt="Invoices" loading="lazy"></a><figcaption>Invoices to chase: failed payments being retried, refunds and write-offs</figcaption></figure>
+      <figure><a href="shots/seats.png" title="Open full size"><img src="shots/seats.png" alt="Adding seats" loading="lazy"></a><figcaption>Adding seats mid-period: a prorated invoice for the time left, charged straight away</figcaption></figure>
+      <figure><a href="shots/plans.png" title="Open full size"><img src="shots/plans.png" alt="Plans and coupons" loading="lazy"></a><figcaption>Per-seat and flat plans, monthly and yearly, with trials, and coupons with their limits</figcaption></figure>
+      <figure><a href="shots/activity.png" title="Open full size"><img src="shots/activity.png" alt="Activity" loading="lazy"></a><figcaption>Every change to every subscription, with how much it moved MRR</figcaption></figure>
     </div>
   </section>
 </main>
