@@ -18,7 +18,7 @@
 
 </div>
 
-> Portfolio project, built with AI-assisted engineering. I designed it, reviewed every file and can walk through any part of it. The demo company, Lumen Notes, and its customers are made up. Use Stripe **test mode** keys only.
+> Portfolio project, built with AI-assisted engineering.. The demo company, Lumen Notes, and its customers are made up. Use Stripe **test mode** keys only.
 
 ![Billing portal walkthrough: revenue overview, customers, plans, invoices and recovered payments](docs/walkthrough.gif)
 
