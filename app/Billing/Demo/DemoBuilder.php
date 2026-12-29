@@ -92,6 +92,12 @@ final class DemoBuilder
             // Billing runs every night: renewals, first charges and retries.
             $this->nightly($day->setTime(3, 0), $now);
 
+            // A week before today, a few cards expire just ahead of renewal, so whatever the
+            // date the demo is built on, some invoices are always part way through their retries.
+            if ($d === $days - 6) {
+                $this->expireCardsBeforeRenewal($day);
+            }
+
             // What happens during the day, in time order.
             $todo = [];
             $signups = $this->poisson((0.3 + 0.42 * $progress) * ($day->isWeekend() ? 0.5 : 1.15));
@@ -282,6 +288,19 @@ final class DemoBuilder
         }
 
         return $customer;
+    }
+
+    private function expireCardsBeforeRenewal(CarbonImmutable $day): void
+    {
+        $due = $this->liveSubscriptions()
+            ->filter(fn (Subscription $sub) => $sub->status === SubscriptionStatus::Active
+                && $sub->current_period_end?->betweenIncluded($day, $day->addDays(4)))
+            ->take(3);
+        foreach ($due as $sub) {
+            $sub->customer->update(['card_last4' => '0002']);
+            // Most of them put in a new card part way through the retries.
+            $this->schedule($sub->current_period_end->addDays(mt_rand(4, 9)), fn () => $sub->customer->update(['card_last4' => sprintf('%04d', mt_rand(1000, 8999))]));
+        }
     }
 
     private function liveSubscriptions()
