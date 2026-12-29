@@ -629,6 +629,11 @@ async function route() {
 }
 
 async function start() {
+  // Show the page's shape at once; a free server that has been asleep can take a while to answer.
+  view.innerHTML = '<div class="loading" aria-label="Loading"><i></i><i></i><i></i></div>';
+  const slow = setTimeout(() => {
+    if (view.querySelector('.loading')) view.insertAdjacentHTML('beforeend', '<p class="wake" role="status">Waking the demo server. It sleeps when nobody visits, so the first load can take up to a minute.</p>');
+  }, 3000);
   const cfg = await (await fetch('/demo/config')).json().catch(() => ({}));
   KEY = cfg.api_key || sessionStorage.getItem('billing-key') || prompt('Billing API key') || '';
   sessionStorage.setItem('billing-key', KEY);
@@ -637,10 +642,13 @@ async function start() {
   PLANS = p.data;
   COUPONS = c.data;
   PLAN_NAMES = Object.fromEntries(PLANS.map((x) => [x.code, x.name]));
+  clearTimeout(slow);
   window.addEventListener('hashchange', route);
   // Charts are drawn at the width they're shown at; draw them again when that changes a lot.
   let lastW = innerWidth, rt;
   window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (Math.abs(innerWidth - lastW) > 80 && $('drawer').hidden && $('modal').hidden) { lastW = innerWidth; route(); } }, 250); });
   await route();
 }
-start();
+start().catch((e) => {
+  view.innerHTML = `<div class="panel empty" role="alert">The demo server didn't answer (${esc(e.message)}). It may still be waking up. <button class="btn" type="button" onclick="location.reload()">Try again</button></div>`;
+});

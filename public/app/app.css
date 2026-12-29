@@ -115,3 +115,5 @@ main#view:focus { outline: none; }
 @keyframes sk { to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { .loading i { animation: none; } }
 @media (max-width: 760px) { .t td.mono, .t td:first-child { white-space: nowrap; } .t th, .t td { padding: 9px 8px; } }
+
+.wake { grid-column: 1 / -1; margin: 14px 0 0; color: var(--muted, #5b6178); font-size: 14px; }
