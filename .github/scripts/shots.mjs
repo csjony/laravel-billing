@@ -24,9 +24,16 @@ await shot('customers');
 await go('customers', 'tr[data-id]');
 await page.locator('[data-status="past_due"]').click();
 await page.locator('tr[data-id]').first().waitFor();
-await page.locator('tr[data-id]').first().click();
-await page.locator('.drawer-card .sub-card').waitFor();
-await page.waitForTimeout(300);
+// Pick a past-due customer whose invoice is still part way through its retries.
+const pastDue = await page.locator('tr[data-id]').count();
+for (let i = 0; i < pastDue; i++) {
+  await page.locator('tr[data-id]').nth(i).click();
+  await page.locator('.drawer-card .sub-card').waitFor();
+  await page.waitForTimeout(300);
+  if (await page.locator('.drawer-card tr[data-inv]', { hasText: 'Retrying' }).count()) break;
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(200);
+}
 await shot('customer');
 
 await page.locator('[data-act="card"]').click();
