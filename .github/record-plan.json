@@ -1,0 +1,8 @@
+{ "pages": [
+  { "url": "/app/#/" },
+  { "url": "/app/#/customers", "click": "tr[data-id]", "max": 10 },
+  { "url": "/app/#/invoices", "click": "tr[data-inv]", "max": 10 },
+  { "url": "/app/#/revenue" },
+  { "url": "/app/#/plans" },
+  { "url": "/app/#/activity" }
+] }
