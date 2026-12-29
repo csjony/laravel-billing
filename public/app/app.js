@@ -133,8 +133,11 @@ const planLine = (s) => {
 };
 
 // ---------- charts (plain SVG) ----------
-function mrrChart(months) {
-  const W = 760, H = 250, pad = 46, top = 10, bottom = 22;
+// The width the chart's panel will have: two thirds of the page beside a side panel on wide screens.
+function chartWidth(share = 0.64) { const v = (document.getElementById('view')?.clientWidth || 800) - 56; return Math.max(300, Math.round((innerWidth > 1250 ? v * share : v) - 40)); }
+const everyOther = (bw, i) => bw >= 34 || i % 2 === 0;
+function mrrChart(months, share) {
+  const W = chartWidth(share), H = W < 500 ? 210 : 250, pad = 46, top = 10, bottom = 22;
   const bw = (W - pad) / months.length;
   const maxM = Math.max(1, ...months.map((m) => m.mrr_cents)) * 1.08;
   const y = (v) => top + (H - top - bottom) * (1 - v / maxM);
@@ -151,27 +154,27 @@ function mrrChart(months) {
     let acc2 = 0;
     const down = [['churn', '#f87171'], ['contraction', '#fca5a5']].map(([k, c]) => { const h = (mh * -mv[k]) / moveMax; acc2 += h; return `<rect x="${x + w / 2 + 1}" y="${base - acc2}" width="${w / 2 - 1}" height="${h}" fill="${c}"/>`; }).join('');
     const tip = `${month(m.month, { month: 'long', year: 'numeric' })}: MRR ${usd0(m.mrr_cents)}, ${m.paying_customers} paying\nNew ${usd0(mv.new)} · expansion ${usd0(mv.expansion)} · reactivation ${usd0(mv.reactivation)}\nContraction ${usd0(-mv.contraction)} · churn ${usd0(-mv.churn)}`;
-    return `<g><title>${esc(tip)}</title><rect x="${pad + i * bw}" y="${top}" width="${bw}" height="${H - top - bottom}" fill="transparent"/>${up}${down}<text x="${pad + i * bw + bw / 2}" y="${H - 4}" text-anchor="middle">${esc(month(m.month))}</text></g>`;
+    return `<g><title>${esc(tip)}</title><rect x="${pad + i * bw}" y="${top}" width="${bw}" height="${H - top - bottom}" fill="transparent"/>${up}${down}${everyOther(bw, i) ? `<text x="${pad + i * bw + bw / 2}" y="${H - 4}" text-anchor="middle">${esc(month(m.month))}</text>` : ''}</g>`;
   }).join('');
   const pts = months.map((m, i) => [pad + i * bw + bw / 2, y(m.mrr_cents)]);
   const area = `M${pts[0][0]},${y(0) - bottom + bottom} ${pts.map((p) => `L${p[0]},${p[1]}`).join(' ')} L${pts.at(-1)[0]},${y(0)} Z`;
   const line = `<path d="${area}" fill="#eef2ff" opacity=".8"/><polyline points="${pts.map((p) => p.join(',')).join(' ')}" fill="none" stroke="#4f46e5" stroke-width="2.5"/>`
     + pts.map((p) => `<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="#fff" stroke="#4f46e5" stroke-width="2"/>`).join('');
-  return `<svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="height:${H}px">${grid}${line}${bars}</svg>
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="MRR over the last 12 months">${grid}${line}${bars}</svg>
     <div class="legend"><span><i style="background:#4f46e5"></i>MRR</span><span><i style="background:#818cf8"></i>New and expansion</span><span><i style="background:#f87171"></i>Churn and contraction</span></div>`;
 }
 
-function cashChart(months) {
-  const W = 760, H = 170, pad = 46;
+function cashChart(months, share) {
+  const W = chartWidth(share), H = 170, pad = 46;
   const bw = (W - pad) / months.length;
   const max = Math.max(1, ...months.map((m) => Math.max(m.collected_cents, m.mrr_cents))) * 1.1;
   const y = (v) => H - 22 - (H - 30) * (v / max);
   const grid = [0, 0.5, 1].map((f) => `<line x1="${pad}" x2="${W}" y1="${y(max * f)}" y2="${y(max * f)}" stroke="#eef0f5"/><text x="0" y="${y(max * f) + 4}">${esc(short(max * f))}</text>`).join('');
   const bars = months.map((m, i) => `<g><title>${esc(`${month(m.month, { month: 'long', year: 'numeric' })}: collected ${usd0(m.collected_cents)}, MRR ${usd0(m.mrr_cents)}`)}</title>
     <rect x="${pad + i * bw + bw * 0.2}" y="${y(m.collected_cents)}" width="${bw * 0.6}" height="${H - 22 - y(m.collected_cents)}" rx="3" fill="#a5b4fc"/>
-    <text x="${pad + i * bw + bw / 2}" y="${H - 4}" text-anchor="middle">${esc(month(m.month))}</text></g>`).join('');
+    ${everyOther(bw, i) ? `<text x="${pad + i * bw + bw / 2}" y="${H - 4}" text-anchor="middle">${esc(month(m.month))}</text>` : ''}</g>`).join('');
   const line = `<polyline fill="none" stroke="#111827" stroke-width="1.5" stroke-dasharray="4 3" points="${months.map((m, i) => `${pad + i * bw + bw / 2},${y(m.mrr_cents)}`).join(' ')}"/>`;
-  return `<svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="height:${H}px">${grid}${bars}${line}</svg>
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Cash collected and MRR over the last 12 months">${grid}${bars}${line}</svg>
     <div class="legend"><span><i style="background:#a5b4fc"></i>Cash collected</span><span><i style="background:#111827"></i>MRR</span></div>`;
 }
 
@@ -184,9 +187,9 @@ async function home() {
   $('subtitle').textContent = `As of ${time(d.as_of)}`;
   const att = d.attention;
   const items = [
-    ...att.retrying.map((r) => ({ icon: '!', tone: 'bad', title: `${r.customer.name}: payment of ${usd(r.total_cents)} failed`, meta: `${FAILURE[r.last_failure] ?? 'Failed'} · ${plural(r.attempts, 'try', 'tries')} so far · next try ${inDays(r.next_attempt_at)}`, go: `#/invoices/${r.invoice_id}` })),
-    ...att.trials.map((t) => ({ icon: '◷', tone: 'blue', title: `${t.customer.name}'s trial ends ${inDays(t.ends_at)}`, meta: `${t.plan}${t.seats > 1 ? ` · ${t.seats} seats` : ''} · worth ${usd0(t.value_cents)} a month`, go: `#/customers/${t.customer.id}` })),
-    ...att.canceling.map((c) => ({ icon: '↓', tone: 'warn', title: `${c.customer.name} cancels ${inDays(c.ends_at)}`, meta: `${c.plan} · ${usd0(c.mrr_cents)} MRR${c.reason ? ` · ${REASON[c.reason] ?? c.reason}` : ''}`, go: `#/customers/${c.customer.id}` })),
+    ...att.retrying.map((r) => ({ icon: 'circle-alert', tone: 'bad', title: `${r.customer.name}: payment of ${usd(r.total_cents)} failed`, meta: `${FAILURE[r.last_failure] ?? 'Failed'} · ${plural(r.attempts, 'try', 'tries')} so far · next try ${inDays(r.next_attempt_at)}`, go: `#/invoices/${r.invoice_id}` })),
+    ...att.trials.map((t) => ({ icon: 'hourglass', tone: 'blue', title: `${t.customer.name}'s trial ends ${inDays(t.ends_at)}`, meta: `${t.plan}${t.seats > 1 ? ` · ${t.seats} seats` : ''} · worth ${usd0(t.value_cents)} a month`, go: `#/customers/${t.customer.id}` })),
+    ...att.canceling.map((c) => ({ icon: 'circle-arrow-down', tone: 'warn', title: `${c.customer.name} cancels ${inDays(c.ends_at)}`, meta: `${c.plan} · ${usd0(c.mrr_cents)} MRR${c.reason ? ` · ${REASON[c.reason] ?? c.reason}` : ''}`, go: `#/customers/${c.customer.id}` })),
   ];
   const planMax = Math.max(1, ...d.plans.map((p) => p.mrr_cents));
   const ag = d.aging;
@@ -202,7 +205,7 @@ async function home() {
     <div class="grid2">
       <div class="panel"><h2>MRR and what moved it <small>last 12 months · hover a month</small></h2>${mrrChart(d.months)}</div>
       <div class="panel"><h2>Needs attention <small>${items.length}</small></h2>
-        <div class="list">${items.slice(0, 7).map((i) => `<a class="item" href="${i.go}" style="color:inherit"><span class="icon ${i.tone}">${i.icon}</span><div><b>${esc(i.title)}</b><div class="meta">${esc(i.meta)}</div></div><span class="muted">›</span></a>`).join('') || '<div class="empty">Nothing needs you today.</div>'}</div>
+        <div class="list">${items.slice(0, 7).map((i) => `<a class="item" href="${i.go}" style="color:inherit"><span class="icon ${i.tone}"><svg class="ii" aria-hidden="true"><use href="#i-${i.icon}"/></svg></span><div><b>${esc(i.title)}</b><div class="meta">${esc(i.meta)}</div></div><span class="muted">›</span></a>`).join('') || '<div class="empty">Nothing needs you today.</div>'}</div>
         ${items.length > 7 ? `<p class="small" style="margin:10px 0 0"><a href="#/invoices">${items.length - 7} more</a> <span class="muted">· failed payments are under Invoices, trials and cancellations under Customers</span></p>` : ''}</div>
     </div>
     <div class="grid3">
@@ -249,9 +252,9 @@ async function customers(id) {
       <div class="chips">${chips.map(([k, l, n]) => `<button class="chip ${custState.status === k ? 'on' : ''}" data-status="${k}">${l}<b>${num(n)}</b></button>`).join('')}</div>
       <span class="spacer"></span>
       <input type="search" id="q" placeholder="Search name or email" value="${esc(custState.q)}">
-      <select id="sort" class="btn"><option value="mrr">Highest MRR</option><option value="newest">Newest</option><option value="name">Name</option></select>
+      <select id="sort" class="btn" aria-label="Sort customers"><option value="mrr">Highest MRR</option><option value="newest">Newest</option><option value="name">Name</option></select>
     </div>
-    <div class="panel" style="padding:4px 8px"><table class="t">
+    <div class="panel" style="padding:4px 8px"><table tabindex="0" class="t">
       <thead><tr><th>Customer</th><th>Plan</th><th>Status</th><th class="num">MRR</th><th>Customer since</th><th>Next</th></tr></thead>
       <tbody>${res.data.map((cu) => { const s = cu.subscription; return `<tr class="click" data-id="${cu.id}">
         <td class="who"><b>${esc(cu.name)}</b><span>${esc(cu.email)}</span></td>
@@ -344,7 +347,7 @@ function subCard(s) {
 
 function invoiceTable(rows, withCustomer = true) {
   if (!rows.length) return '<div class="empty">No invoices yet.</div>';
-  return `<table class="t"><thead><tr><th>Invoice</th>${withCustomer ? '<th>Customer</th>' : ''}<th>For</th><th>Status</th><th class="num">Amount</th><th>Date</th></tr></thead><tbody>
+  return `<table tabindex="0" class="t"><thead><tr><th>Invoice</th>${withCustomer ? '<th>Customer</th>' : ''}<th>For</th><th>Status</th><th class="num">Amount</th><th>Date</th></tr></thead><tbody>
     ${rows.map((i) => `<tr class="click" data-inv="${i.id}"><td class="mono">${esc(i.number)}</td>${withCustomer ? `<td class="who"><b>${esc(i.customer?.name)}</b></td>` : ''}
       <td class="small">${esc(INVOICE_REASON[i.reason] ?? i.reason)}</td><td>${invBadge(i)}</td><td class="num">${usd(i.total_cents)}</td>
       <td class="small muted">${i.status === 'open' && i.next_attempt_at ? `Next try ${inDays(i.next_attempt_at)}` : date(i.created_at)}</td></tr>`).join('')}</tbody></table>`;
@@ -501,7 +504,7 @@ async function showInvoice(id) {
       ${i.status === 'open' ? '<span class="spacer"></span><button class="btn primary" data-act="retry">Charge card now</button>' : ''}
       ${i.status === 'paid' && left > 0 ? '<span class="spacer"></span><button class="btn" data-act="refund">Refund</button>' : ''}</div>
     ${i.status === 'open' && i.attempt_count ? `<div class="note bad" style="margin-bottom:12px">${plural(i.attempt_count, 'try', 'tries')} failed. ${i.next_attempt_at ? `The next automatic try is ${inDays(i.next_attempt_at)}, on ${date(i.next_attempt_at)}.` : ''} After ${RETRIES + 1} failed tries the invoice is written off and the subscription ends.</div>` : ''}
-    <div class="panel"><table class="t"><thead><tr><th>Description</th><th class="num">Amount</th></tr></thead><tbody>
+    <div class="panel"><table tabindex="0" class="t"><thead><tr><th>Description</th><th class="num">Amount</th></tr></thead><tbody>
       ${i.lines.map((l) => `<tr><td>${esc(l.description)}</td><td class="num">${usd(l.amount_cents)}</td></tr>`).join('')}</tbody></table>
       <div class="totals">
         <div class="split"><span>Subtotal</span><b>${usd(i.subtotal_cents)}</b></div>
@@ -554,14 +557,14 @@ async function revenue() {
       <div class="kpi"><div class="label">Revenue churn, 30 days</div><div class="value">${o.revenue_churn_pct ?? '—'}%</div><div class="sub">${signed(o.movements_30d.churn)} churn · ${signed(o.movements_30d.contraction)} contraction</div></div>
     </div>
     <div class="grid2e">
-      <div class="panel"><h2>MRR <small>12 months</small></h2>${mrrChart(d.months)}</div>
-      <div class="panel"><h2>Cash collected and MRR <small>yearly plans pay up front</small></h2>${cashChart(d.months)}</div>
+      <div class="panel"><h2>MRR <small>12 months</small></h2>${mrrChart(d.months, 0.5)}</div>
+      <div class="panel"><h2>Cash collected and MRR <small>yearly plans pay up front</small></h2>${cashChart(d.months, 0.5)}</div>
     </div>
-    <div class="panel"><h2>MRR movements by month</h2><table class="t mv">
+    <div class="panel"><h2>MRR movements by month</h2><table tabindex="0" class="t mv">
       <thead><tr><th>Month</th><th class="num">New</th><th class="num">Expansion</th><th class="num">Reactivation</th><th class="num">Contraction</th><th class="num">Churn</th><th class="num">Net</th><th class="num">MRR at month end</th><th class="num">Paying</th></tr></thead>
       <tbody>${rows.map((m) => { const mv = m.movements; const net = mv.new + mv.expansion + mv.reactivation + mv.contraction + mv.churn; return `<tr><td>${month(m.month, { month: 'long', year: 'numeric' })}</td>${cell(mv.new)}${cell(mv.expansion)}${cell(mv.reactivation)}${cell(mv.contraction)}${cell(mv.churn)}<td class="num"><b>${signed(net)}</b></td><td class="num"><b>${usd0(m.mrr_cents)}</b></td><td class="num">${num(m.paying_customers)}</td></tr>`; }).join('')}</tbody>
       <tfoot><tr><td>12 months</td>${cell(total('new'))}${cell(total('expansion'))}${cell(total('reactivation'))}${cell(total('contraction'))}${cell(total('churn'))}<td class="num">${signed(['new', 'expansion', 'reactivation', 'contraction', 'churn'].reduce((s, k) => s + total(k), 0))}</td><td></td><td></td></tr></tfoot></table></div>
-    <div class="panel"><h2>Plans</h2><table class="t"><thead><tr><th>Plan</th><th class="num">Paying</th><th class="num">On trial</th><th class="num">Seats</th><th class="num">MRR</th><th class="num">Share</th></tr></thead><tbody>
+    <div class="panel"><h2>Plans</h2><table tabindex="0" class="t"><thead><tr><th>Plan</th><th class="num">Paying</th><th class="num">On trial</th><th class="num">Seats</th><th class="num">MRR</th><th class="num">Share</th></tr></thead><tbody>
       ${d.plans.map((p) => `<tr><td>${esc(p.name)}</td><td class="num">${num(p.subscriptions)}</td><td class="num">${num(p.trialing)}</td><td class="num">${num(p.seats)}</td><td class="num">${usd0(p.mrr_cents)}</td><td class="num">${o.mrr_cents ? Math.round((100 * p.mrr_cents) / o.mrr_cents) : 0}%</td></tr>`).join('')}</tbody></table></div>`;
 }
 
@@ -577,7 +580,7 @@ async function plans() {
       <div class="small">${p.trial_days ? `${p.trial_days}-day free trial` : 'No trial'}</div>
       <div class="split"><span>Paying</span><b>${num(m.subscriptions)}${m.trialing ? ` <span class="muted">+ ${m.trialing} on trial</span>` : ''}</b></div>
       <div class="split"><span>MRR</span><b>${usd0(m.mrr_cents)}</b></div></div>`; }).join('')}</div>
-    <div class="panel"><h2>Coupons</h2><table class="t"><thead><tr><th>Code</th><th>Discount</th><th class="num">Used</th><th>Limit</th></tr></thead><tbody>
+    <div class="panel"><h2>Coupons</h2><table tabindex="0" class="t"><thead><tr><th>Code</th><th>Discount</th><th class="num">Used</th><th>Limit</th></tr></thead><tbody>
       ${COUPONS.map((c) => `<tr><td class="mono"><b>${esc(c.code)}</b><br><span class="muted small">${esc(c.name)}</span></td><td>${esc(c.label)}</td><td class="num">${num(c.times_redeemed)}</td>
         <td>${c.max_redemptions ? `<span class="progress"><i style="width:${Math.min(100, (100 * c.times_redeemed) / c.max_redemptions)}%"></i></span> <span class="small muted">${c.times_redeemed} of ${c.max_redemptions}</span>` : '<span class="muted">No limit</span>'}</td></tr>`).join('')}</tbody></table></div>`;
 }
@@ -612,10 +615,11 @@ let lastPage = null;
 async function route() {
   const [, page = '', id] = location.hash.replace(/^#/, '').split('/');
   const [key, title, fn] = ROUTES[page] ?? ROUTES[''];
-  document.querySelectorAll('#nav a').forEach((a) => a.classList.toggle('on', a.dataset.view === key));
+  document.querySelectorAll('#nav a').forEach((a) => { a.classList.toggle('on', a.dataset.view === key); if (a.dataset.view === key) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   $('title').textContent = title;
   if (lastPage !== key) { $('toast').hidden = true; $('subtitle').textContent = ''; $('actions').innerHTML = ''; window.scrollTo(0, 0); }
   if (!id) $('drawer').hidden = true;
+  if (lastPage !== key) view.innerHTML = '<div class="loading" aria-label="Loading"><i></i><i></i><i></i></div>';
   lastPage = key;
   try {
     await fn(id);
@@ -634,6 +638,9 @@ async function start() {
   COUPONS = c.data;
   PLAN_NAMES = Object.fromEntries(PLANS.map((x) => [x.code, x.name]));
   window.addEventListener('hashchange', route);
+  // Charts are drawn at the width they're shown at; draw them again when that changes a lot.
+  let lastW = innerWidth, rt;
+  window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (Math.abs(innerWidth - lastW) > 80 && $('drawer').hidden && $('modal').hidden) { lastW = innerWidth; route(); } }, 250); });
   await route();
 }
 start();

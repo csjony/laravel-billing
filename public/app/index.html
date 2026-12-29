@@ -5,26 +5,55 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lumen Notes billing · subscriptions, invoices and revenue</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f46e5'/%3E%3Crect x='8' y='10' width='16' height='12' rx='2' stroke='white' stroke-width='2' fill='none'/%3E%3Cpath d='M8 14h16' stroke='white' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="preload" href="/app/fonts/figtree-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/app/app.css">
 </head>
 <body>
-<div id="banner" class="banner" hidden>Public demo: Lumen Notes and its customers are made up, with 14 months of history. Cards are simulated, and it resets when the server restarts. <a href="https://github.com/csjony/laravel-billing">Source on GitHub</a></div>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true"><symbol id="i-layout-dashboard" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="9" x="3" y="3" rx="1" />
+  <rect width="7" height="5" x="14" y="3" rx="1" />
+  <rect width="7" height="9" x="14" y="12" rx="1" />
+  <rect width="7" height="5" x="3" y="16" rx="1" /></symbol><symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+  <path d="M16 3.128a4 4 0 0 1 0 7.744" />
+  <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+  <circle cx="9" cy="7" r="4" /></symbol><symbol id="i-receipt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17V7" />
+  <path d="M16 8h-6a2 2 0 0 0 0 4h4a2 2 0 0 1 0 4H8" />
+  <path d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z" /></symbol><symbol id="i-trending-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 7h6v6" />
+  <path d="m22 7-8.5 8.5-5-5L2 17" /></symbol><symbol id="i-tags" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13.172 2a2 2 0 0 1 1.414.586l6.71 6.71a2.4 2.4 0 0 1 0 3.408l-4.592 4.592a2.4 2.4 0 0 1-3.408 0l-6.71-6.71A2 2 0 0 1 6 9.172V3a1 1 0 0 1 1-1z" />
+  <path d="M2 7v6.172a2 2 0 0 0 .586 1.414l6.71 6.71a2.4 2.4 0 0 0 3.191.193" />
+  <circle cx="10.5" cy="6.5" r=".5" fill="currentColor" /></symbol><symbol id="i-history" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+  <path d="M3 3v5h5" />
+  <path d="M12 7v5l4 2" /></symbol><symbol id="i-clock-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6v6l4 2" />
+  <path d="M20 12v5" />
+  <path d="M20 21h.01" />
+  <path d="M21.25 8.2A10 10 0 1 0 16 21.16" /></symbol><symbol id="i-hourglass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 22h14" />
+  <path d="M5 2h14" />
+  <path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22" />
+  <path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2" /></symbol><symbol id="i-circle-arrow-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" />
+  <path d="M12 8v8" />
+  <path d="m8 12 4 4 4-4" /></symbol><symbol id="i-circle-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" />
+  <line x1="12" x2="12" y1="8" y2="12" />
+  <line x1="12" x2="12.01" y1="16" y2="16" /></symbol><symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18" />
+  <path d="m6 6 12 12" /></symbol><symbol id="i-credit-card" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="5" rx="2" />
+  <line x1="2" x2="22" y1="10" y2="10" />
+  <path d="M6 14h2" /></symbol></svg>
+<a class="skip" href="#view">Skip to the content</a>
+<aside id="banner" class="banner" aria-label="About this demo" hidden>Public demo: Lumen Notes and its customers are made up, with 14 months of history. Cards are simulated, and it resets when the server restarts. <a href="https://github.com/csjony/laravel-billing">Source on GitHub</a></aside>
 <div class="shell">
   <aside class="side">
     <div class="brand"><span class="logo">L</span><div><b>Lumen Notes</b><small>Billing</small></div></div>
-    <nav id="nav">
-      <a href="#/" data-view="home"><i>◫</i>Overview</a>
-      <a href="#/customers" data-view="customers"><i>☺</i>Customers</a>
-      <a href="#/invoices" data-view="invoices"><i>▤</i>Invoices <span id="nav-retry" class="pill warn" hidden></span></a>
-      <a href="#/revenue" data-view="revenue"><i>↗</i>Revenue</a>
-      <a href="#/plans" data-view="plans"><i>◇</i>Plans and coupons</a>
-      <a href="#/activity" data-view="activity"><i>☰</i>Activity</a>
+    <nav id="nav" aria-label="Sections">
+      <a href="#/" data-view="home"><svg class="ni" aria-hidden="true"><use href="#i-layout-dashboard"/></svg><span>Overview</span></a>
+      <a href="#/customers" data-view="customers"><svg class="ni" aria-hidden="true"><use href="#i-users"/></svg><span>Customers</span></a>
+      <a href="#/invoices" data-view="invoices"><svg class="ni" aria-hidden="true"><use href="#i-receipt"/></svg><span>Invoices</span> <span id="nav-retry" class="pill warn" hidden></span></a>
+      <a href="#/revenue" data-view="revenue"><svg class="ni" aria-hidden="true"><use href="#i-trending-up"/></svg><span>Revenue</span></a>
+      <a href="#/plans" data-view="plans"><svg class="ni" aria-hidden="true"><use href="#i-tags"/></svg><span>Plans and coupons</span></a>
+      <a href="#/activity" data-view="activity"><svg class="ni" aria-hidden="true"><use href="#i-history"/></svg><span>Activity</span></a>
     </nav>
     <div class="side-foot">Laravel · PHP 8.3 · PostgreSQL<br>Proration, retries, credit notes, MRR from an event log</div>
   </aside>
   <div class="main">
     <header class="top"><div><h1 id="title">Overview</h1><p id="subtitle" class="muted"></p></div><div id="actions" class="actions"></div></header>
-    <main id="view"></main>
+    <main id="view" tabindex="-1"></main>
   </div>
 </div>
 <div id="drawer" class="drawer" hidden><div class="drawer-card" role="dialog" aria-modal="true"></div></div>
