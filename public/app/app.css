@@ -117,3 +117,31 @@ main#view:focus { outline: none; }
 @media (max-width: 760px) { .t td.mono, .t td:first-child { white-space: nowrap; } .t th, .t td { padding: 9px 8px; } }
 
 .wake { grid-column: 1 / -1; margin: 14px 0 0; color: var(--muted, #5b6178); font-size: 14px; }
+
+/* Top bar layout: brand, sections as tabs, the stack on the right; the page below at a readable width. */
+.shell { display: block; }
+.side { position: sticky; top: 0; z-index: 30; height: 60px; padding: 0 28px; flex-direction: row; align-items: stretch; gap: 26px; background: #fff; color: var(--text); border-bottom: 1px solid var(--line); box-shadow: 0 1px 2px rgb(17 24 39 / .04); }
+.side .brand { padding: 0; } .side .brand b { color: var(--text); } .side .brand small { color: var(--muted); }
+.side .logo { width: 30px; height: 30px; border-radius: 8px; }
+#nav { display: flex; gap: 2px; align-items: stretch; }
+#nav a { color: var(--muted); padding: 0 11px; border-radius: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; font-weight: 500; }
+#nav a:hover { background: transparent; color: var(--text); }
+#nav a.on { background: transparent; color: var(--text); border-bottom-color: var(--brand); font-weight: 600; }
+#nav a .ni { width: 16px; height: 16px; } #nav a.on .ni { color: var(--brand); }
+.pill { background: #e5e7eb; color: #374151; }
+.side-foot { margin: 0 0 0 auto; align-self: center; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; font-size: 12px; color: var(--muted); line-height: 1.4; white-space: nowrap; }
+.side-foot br, .side-foot .long { display: none; }
+.main { max-width: 1360px; margin: 0 auto; }
+.stacks { align-items: start; } .stack { display: grid; gap: 16px; min-width: 0; }
+.stacks + .panel { margin-top: 16px; }
+@media (max-width: 1100px) { .side-foot { display: none; } #nav a .ni { display: none; } }
+@media (max-width: 760px) {
+  .side { height: auto; padding: 8px 10px 0; flex-direction: column; gap: 4px; }
+  #nav a { padding: 8px 10px 10px; }
+  #nav a.on { border-bottom-color: var(--brand); }
+}
+.stack > .panel { margin-bottom: 0; }
+.dot.brand { padding: 0; display: block; gap: 0; }
+.pill.warn { color: #fff; }
+/* Latest changes: two columns on a wide screen, so the page doesn't end in one long list. */
+@media (min-width: 1101px) { .stacks + .panel .timeline { grid-template-columns: 1fr 1fr; column-gap: 32px; } }

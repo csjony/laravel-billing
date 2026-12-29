@@ -188,7 +188,7 @@ async function home() {
   const att = d.attention;
   const items = [
     ...att.retrying.map((r) => ({ icon: 'circle-alert', tone: 'bad', title: `${r.customer.name}: payment of ${usd(r.total_cents)} failed`, meta: `${FAILURE[r.last_failure] ?? 'Failed'} · ${plural(r.attempts, 'try', 'tries')} so far · next try ${inDays(r.next_attempt_at)}`, go: `#/invoices/${r.invoice_id}` })),
-    ...att.trials.map((t) => ({ icon: 'hourglass', tone: 'blue', title: `${t.customer.name}'s trial ends ${inDays(t.ends_at)}`, meta: `${t.plan}${t.seats > 1 ? ` · ${t.seats} seats` : ''} · worth ${usd0(t.value_cents)} a month`, go: `#/customers/${t.customer.id}` })),
+    ...att.trials.map((t) => ({ icon: 'hourglass', tone: 'blue', title: `${possessive(t.customer.name)} trial ends ${inDays(t.ends_at)}`, meta: `${t.plan}${t.seats > 1 ? ` · ${t.seats} seats` : ''} · worth ${usd0(t.value_cents)} a month`, go: `#/customers/${t.customer.id}` })),
     ...att.canceling.map((c) => ({ icon: 'circle-arrow-down', tone: 'warn', title: `${c.customer.name} cancels ${inDays(c.ends_at)}`, meta: `${c.plan} · ${usd0(c.mrr_cents)} MRR${c.reason ? ` · ${REASON[c.reason] ?? c.reason}` : ''}`, go: `#/customers/${c.customer.id}` })),
   ];
   const planMax = Math.max(1, ...d.plans.map((p) => p.mrr_cents));
@@ -202,15 +202,16 @@ async function home() {
       <div class="kpi"><div class="label">Churn, last 30 days</div><div class="value">${o.customer_churn_pct ?? '—'}%</div><div class="sub">of customers · ${o.revenue_churn_pct ?? '—'}% of MRR</div></div>
       <div class="kpi ${o.in_retry ? 'alert' : ''}"><div class="label">Failed payments</div><div class="value">${num(o.in_retry)}</div><div class="sub">${usd0(o.in_retry_cents)} being retried · ${usd0(o.recovered_30d_cents)} recovered</div></div>
     </div>
-    <div class="grid2">
+    <div class="grid2 stacks">
+      <div class="stack">
       <div class="panel"><h2>MRR and what moved it <small>last 12 months · hover a month</small></h2>${mrrChart(d.months)}</div>
-      <div class="panel"><h2>Needs attention <small>${items.length}</small></h2>
-        <div class="list">${items.slice(0, 7).map((i) => `<a class="item" href="${i.go}" style="color:inherit"><span class="icon ${i.tone}"><svg class="ii" aria-hidden="true"><use href="#i-${i.icon}"/></svg></span><div><b>${esc(i.title)}</b><div class="meta">${esc(i.meta)}</div></div><span class="muted">›</span></a>`).join('') || '<div class="empty">Nothing needs you today.</div>'}</div>
-        ${items.length > 7 ? `<p class="small" style="margin:10px 0 0"><a href="#/invoices">${items.length - 7} more</a> <span class="muted">· failed payments are under Invoices, trials and cancellations under Customers</span></p>` : ''}</div>
-    </div>
-    <div class="grid3">
       <div class="panel"><h2>MRR by plan</h2><div class="bars">${d.plans.map((p) => `<div class="bar-row"><span>${esc(p.name)}</span><div class="bar-track"><div class="bar-fill" style="width:${(100 * p.mrr_cents) / planMax}%"></div></div><span class="num">${usd0(p.mrr_cents)}</span></div>`).join('')}</div>
         <p class="muted small" style="margin:12px 0 0">Yearly plans count as a twelfth of their price each month.</p></div>
+      </div>
+      <div class="stack">
+      <div class="panel"><h2>Needs attention <small>${items.length}</small></h2>
+        <div class="list">${items.slice(0, 5).map((i) => `<a class="item" href="${i.go}" style="color:inherit"><span class="icon ${i.tone}"><svg class="ii" aria-hidden="true"><use href="#i-${i.icon}"/></svg></span><div><b>${esc(i.title)}</b><div class="meta">${esc(i.meta)}</div></div><span class="muted">›</span></a>`).join('') || '<div class="empty">Nothing needs you today.</div>'}</div>
+        ${items.length > 5 ? `<p class="small" style="margin:10px 0 0"><a href="#/invoices">${items.length - 5} more</a> <span class="muted">· failed payments are under Invoices, trials and cancellations under Customers</span></p>` : ''}</div>
       <div class="panel"><h2>Cash, last 30 days</h2>
         <div class="split"><span>Collected</span><b>${usd0(o.collected_30d_cents)}</b></div>
         <div class="split"><span>Recovered after a failed try</span><b>${usd0(o.recovered_30d_cents)}</b></div>
@@ -218,10 +219,15 @@ async function home() {
         <div class="split"><span>Written off</span><b>${usd0(o.written_off_30d_cents)}</b></div>
         <div class="split"><span>Still owed</span><b>${usd0(o.outstanding_cents)}</b></div>
         <div class="aging">${[['current', 'Not due'], ['1_30', '1–30 days late'], ['31_60', '31–60'], ['over_60', 'Over 60']].map(([k, l]) => `<div><span>${l}</span><b>${usd0(ag[k].cents)}</b></div>`).join('')}</div></div>
-      <div class="panel"><h2>Latest changes <a class="small" href="#/activity">All activity</a></h2>
-        <div class="timeline">${d.activity.data ? '' : ''}${(d.activity.data ?? d.activity).slice(0, 9).map(eventRow).join('')}</div></div>
-    </div>`;
+      </div>
+    </div>
+    <div class="panel"><h2>Latest changes <a class="small" href="#/activity">All activity</a></h2>
+        <div class="timeline">${d.activity.data ? '' : ''}${(d.activity.data ?? d.activity).slice(0, 8).map(eventRow).join('')}</div>
+  </div>`;
 }
+
+// Lumen Labs' trial, not Lumen Labs's trial.
+const possessive = (n) => (/s$/i.test(n) ? `${n}'` : `${n}'s`);
 
 function eventRow(e, { customer = true } = {}) {
   const [words, tone] = eventWords(e);
