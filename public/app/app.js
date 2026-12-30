@@ -18,8 +18,10 @@ function ago(v) {
   if (s < 60) return 'just now';
   if (s < 3600) return `${Math.floor(s / 60)} min ago`;
   if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
-  if (s < 172800) return 'yesterday';
-  if (s < 30 * 86400) return `${Math.floor(s / 86400)} days ago`;
+  // From here on people count calendar days, not blocks of 24 hours.
+  const days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(v).setHours(0, 0, 0, 0)) / 86400000);
+  if (days === 1) return 'yesterday';
+  if (days < 30) return `${days} days ago`;
   return day(v);
 }
 const inDays = (v) => {
