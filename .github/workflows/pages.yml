@@ -61,6 +61,7 @@ jobs:
             --banner "#banner" "Lumen Notes billing runs subscriptions, invoices and revenue. This recorded copy uses made-up customers; changes need the live server." \
             --strip /app/
           if [ -n "$LIVE_URL" ]; then printf '{"url":"%s"}\n' "$LIVE_URL" > site/live.json; fi
+          node .github/scripts/copy-check.mjs site laravel-billing
           cd site
           touch .nojekyll
           git init -q -b gh-pages
