@@ -7,14 +7,20 @@ use App\Billing\Enums\SubscriptionStatus;
 use App\Models\Coupon;
 use App\Models\Customer;
 use App\Models\Invoice;
+use App\Models\PaymentAttempt;
 use App\Models\Plan;
 use App\Models\Subscription;
 use App\Models\SubscriptionEvent as Event;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 final class SubscriptionService
 {
+    /** Subscriptions the last renewal run couldn't process; each is in the error log. */
+    public int $errors = 0;
+
     public function __construct(private readonly InvoiceGenerator $invoices) {}
 
     /**
@@ -89,7 +95,10 @@ final class SubscriptionService
     {
         $trialing = $sub->status === SubscriptionStatus::Trialing;
         $sub->update(['status' => SubscriptionStatus::Canceled, 'canceled_at' => $now, 'cancel_reason' => $reason]);
-        $sub->invoices()->where('status', InvoiceStatus::Open)->update(['status' => InvoiceStatus::Void, 'next_attempt_at' => null]);
+        // An invoice whose card is being charged this moment stays open until the answer is in.
+        $sub->invoices()->where('status', InvoiceStatus::Open)
+            ->whereDoesntHave('attempts', fn ($q) => $q->where('status', PaymentAttempt::PROCESSING))
+            ->update(['status' => InvoiceStatus::Void, 'next_attempt_at' => null]);
         $this->event($sub, $trialing ? Event::TRIAL_EXPIRED : Event::CHURN, 0, $now, ['reason' => $reason]);
     }
 
@@ -129,6 +138,12 @@ final class SubscriptionService
             if (! $newPlan->active) {
                 throw new BillingException('This plan is no longer available.');
             }
+            if ($newPlan->is($old) && $sub->pending_plan_id && ($seats === null || $seats === $sub->quantity)) {
+                // Choosing the current plan again takes back a change set for the renewal.
+                $sub->update(['pending_plan_id' => null, 'pending_quantity' => null]);
+
+                return [$sub->fresh(), null];
+            }
             if ($newPlan->is($old)) {
                 throw new BillingException('The subscription is already on this plan.');
             }
@@ -156,7 +171,11 @@ final class SubscriptionService
                 return [$sub->fresh(), null];
             }
 
-            [$credit, $charge] = $this->prorate($sub, $old->price_cents * ($old->per_seat ? $sub->quantity : 1), $newPlan->price_cents * $quantity, $now);
+            // The credit is for what this period cost after its discount, not for the list price.
+            $start = $sub->current_period_start;
+            [$credit, $charge] = $this->prorate($sub,
+                $this->discounted($sub, $old->price_cents * ($old->per_seat ? $sub->quantity : 1), $start),
+                $this->discounted($sub, $newPlan->price_cents * $quantity, $now), $now);
             $sub->update(['plan_id' => $newPlan->id, 'quantity' => $quantity, 'pending_plan_id' => null, 'pending_quantity' => null, 'cancel_at_period_end' => false, 'cancel_reason' => null]);
             $sub->load('plan');
 
@@ -204,7 +223,9 @@ final class SubscriptionService
             }
 
             $added = $quantity - $sub->quantity;
-            [, $charge] = $this->prorate($sub, 0, $sub->plan->price_cents * $added, $now);
+            $price = $sub->plan->price_cents;
+            $more = $this->discounted($sub, $price * $quantity, $now) - $this->discounted($sub, $price * $sub->quantity, $now);
+            [, $charge] = $this->prorate($sub, 0, $more, $now);
             $sub->update(['quantity' => $quantity, 'pending_quantity' => null]);
             $invoice = $this->invoices->create($sub, Invoice::REASON_SEATS, $now, $sub->current_period_end, [
                 ['description' => sprintf('%d more %s on %s, for the rest of the period', $added, $added === 1 ? 'seat' : 'seats', $sub->plan->name), 'amount_cents' => $charge],
@@ -228,7 +249,7 @@ final class SubscriptionService
             }
             $this->redeem($coupon);
             $from = $sub->current_period_end; // the discount starts with the next invoice
-            $sub->update(['coupon_id' => $coupon->id, 'discount_ends_at' => $coupon->endsAt($from)]);
+            $sub->update(['coupon_id' => $coupon->id, 'discount_starts_at' => $from, 'discount_ends_at' => $coupon->endsAt($from)]);
             $sub->load('coupon');
             if ($sub->status !== SubscriptionStatus::Trialing && $coupon->duration !== Coupon::ONCE) {
                 $this->event($sub, Event::DISCOUNT_ADDED, $this->mrr($sub, $from), $now, ['coupon' => $coupon->code]);
@@ -253,24 +274,30 @@ final class SubscriptionService
         $renewed = 0;
         foreach ($ids as $id) {
             // One transaction per subscription, so one failure doesn't hold back the rest.
-            $renewed += DB::transaction(function () use ($id, $now) {
-                $sub = Subscription::with('plan', 'coupon')->whereKey($id)->lockForUpdate()->first();
-                if (! $sub || $sub->status === SubscriptionStatus::Canceled || $sub->current_period_end->greaterThan($now)) {
-                    return 0; // another worker got here first
-                }
-
-                // Catch up on every period that ended, e.g. after downtime.
-                while ($sub->current_period_end->lessThanOrEqualTo($now)) {
-                    if ($sub->cancel_at_period_end) {
-                        $this->endNow($sub, $sub->current_period_end, $sub->cancel_reason);
-
-                        return 1;
+            try {
+                $renewed += DB::transaction(function () use ($id, $now) {
+                    $sub = Subscription::with('plan', 'coupon')->whereKey($id)->lockForUpdate()->first();
+                    if (! $sub || $sub->status === SubscriptionStatus::Canceled || $sub->current_period_end->greaterThan($now)) {
+                        return 0; // another worker got here first
                     }
-                    $this->renewOnce($sub, $now);
-                }
 
-                return 1;
-            });
+                    // Catch up on every period that ended, e.g. after downtime.
+                    while ($sub->current_period_end->lessThanOrEqualTo($now)) {
+                        if ($sub->cancel_at_period_end) {
+                            $this->endNow($sub, $sub->current_period_end, $sub->cancel_reason);
+
+                            return 1;
+                        }
+                        $this->renewOnce($sub, $now);
+                    }
+
+                    return 1;
+                });
+            } catch (Throwable $e) {
+                $this->errors++;
+                Log::error('billing.renewal_error', ['subscription_id' => $id, 'error' => $e->getMessage()]);
+                report($e);
+            }
         }
 
         return $renewed;
@@ -285,7 +312,10 @@ final class SubscriptionService
             ->update(['status' => SubscriptionStatus::PastDue]);
     }
 
-    /** Monthly recurring revenue of a subscription at a moment, after its discount. */
+    /**
+     * Monthly recurring revenue of a subscription at a moment, after its discount. A discount
+     * counts from the day it's agreed, even when it starts with the next invoice.
+     */
     public static function mrrAt(Subscription $sub, CarbonImmutable $at): int
     {
         if (in_array($sub->status, [SubscriptionStatus::Canceled, SubscriptionStatus::Trialing], true)) {
@@ -330,6 +360,9 @@ final class SubscriptionService
                 $sub->quantity = 1;
             }
         }
+        if ($sub->pending_quantity && ! $sub->plan()->first()->per_seat) {
+            $sub->pending_quantity = null; // the new plan has no seats to remove
+        }
         if ($sub->pending_quantity) {
             $changes[] = [Event::SEATS_REMOVED, ['from' => $sub->quantity, 'to' => $sub->pending_quantity]];
             $sub->quantity = $sub->pending_quantity;
@@ -340,6 +373,7 @@ final class SubscriptionService
                 $changes[] = [Event::DISCOUNT_ENDED, ['coupon' => $sub->coupon->code]];
             }
             $sub->coupon_id = null;
+            $sub->discount_starts_at = null;
             $sub->discount_ends_at = null;
         }
 
@@ -374,12 +408,27 @@ final class SubscriptionService
             'description' => sprintf('%s (%s to %s)', $label, $start->toDateString(), $end->toDateString()),
             'amount_cents' => $amount,
         ]];
-        $coupon = $sub->coupon;
-        if ($coupon && ($sub->discount_ends_at === null || $sub->discount_ends_at->greaterThan($start))) {
-            $lines[] = ['description' => "{$coupon->name} ({$coupon->label()})", 'amount_cents' => -$coupon->discountOn($amount), 'discount' => true];
+        $off = $amount - $this->discounted($sub, $amount, $start);
+        if ($coupon = $this->couponAt($sub, $start)) {
+            $lines[] = ['description' => "{$coupon->name} ({$coupon->label()})", 'amount_cents' => -$off, 'discount' => true];
         }
 
         return $lines;
+    }
+
+    /** The coupon that applies to an invoice made at a moment. */
+    private function couponAt(Subscription $sub, CarbonImmutable $at): ?Coupon
+    {
+        $started = $sub->discount_starts_at === null || $sub->discount_starts_at->lessThanOrEqualTo($at);
+        $running = $sub->discount_ends_at === null || $sub->discount_ends_at->greaterThan($at);
+
+        return $started && $running ? $sub->coupon : null;
+    }
+
+    /** A period's price after the discount that applies at a moment. */
+    private function discounted(Subscription $sub, int $amount, CarbonImmutable $at): int
+    {
+        return $amount - ($this->couponAt($sub, $at)?->discountOn($amount) ?? 0);
     }
 
     /** @return array{0: int, 1: int} the credit for the old price and the charge for the new, for the time left */

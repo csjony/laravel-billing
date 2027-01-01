@@ -6,7 +6,7 @@
 [hidden] { display: none !important; }
 * { box-sizing: border-box; }
 body { margin: 0; font: 14.5px/1.5 Figtree, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
-a { color: var(--brand); text-decoration: none; }
+a { color: var(--brand); text-decoration: none; } p a, .muted a { text-decoration: underline; text-underline-offset: 2px; }
 .banner { background: #1f2937; color: #e5e7eb; font-size: 12.5px; text-align: center; padding: 6px 12px; } .banner a { color: #c7d2fe; text-decoration: underline; }
 .muted { color: var(--muted); } .small { font-size: 12.5px; } .mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12.5px; }
 .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }

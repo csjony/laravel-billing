@@ -9,6 +9,7 @@ use App\Http\Resources\InvoiceResource;
 use App\Http\Resources\SubscriptionResource;
 use App\Models\Coupon;
 use App\Models\Customer;
+use App\Models\Invoice;
 use App\Models\Plan;
 use App\Models\Subscription;
 use Carbon\CarbonImmutable;
@@ -36,7 +37,7 @@ class SubscriptionController extends Controller
         $now = CarbonImmutable::now();
 
         $subscription = $this->subscriptions->subscribe($customer, $plan, $now, $data['seats'] ?? 1, $coupon, $data['trial'] ?? true);
-        $this->collect($now);
+        $this->collect($subscription->invoices()->latest('id')->first(), $now);
 
         return (new SubscriptionResource($subscription->fresh()->load('plan', 'coupon')))->response()->setStatusCode(201);
     }
@@ -99,7 +100,7 @@ class SubscriptionController extends Controller
     private function withInvoice(Subscription $sub, $invoice, CarbonImmutable $now)
     {
         if ($invoice) {
-            $this->collect($now);
+            $this->collect($invoice, $now);
             $invoice = $invoice->fresh(['lines', 'attempts']);
         }
 
@@ -109,11 +110,11 @@ class SubscriptionController extends Controller
         ]);
     }
 
-    /** Charges new invoices straight away, the way a card on file is charged at checkout. */
-    private function collect(CarbonImmutable $now): void
+    /** Charges this customer's new invoice straight away. Everyone else's wait for the billing run. */
+    private function collect(?Invoice $invoice, CarbonImmutable $now): void
     {
-        if (config('billing.auto_collect')) {
-            $this->dunning->collectNew($now);
+        if ($invoice && config('billing.auto_collect')) {
+            $this->dunning->collect($invoice, $now);
         }
     }
 }

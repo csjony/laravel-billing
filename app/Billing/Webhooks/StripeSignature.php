@@ -10,6 +10,9 @@ final class StripeSignature
 {
     public static function verify(string $payload, ?string $header, string $secret, int $toleranceSeconds, int $now): void
     {
+        if ($secret === '') {
+            throw new InvalidSignature('No signing secret.'); // anyone could sign with an empty one
+        }
         if (! $header) {
             throw new InvalidSignature('Missing signature header.');
         }

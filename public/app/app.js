@@ -98,7 +98,7 @@ const REASON = {
   too_expensive: 'Too expensive', not_using: 'Not using it', switched_tool: 'Switched to another tool', missing_feature: 'Missing a feature',
   company_closed: 'Company closed', payment_failed: 'Payments kept failing', trial_canceled: 'Canceled the trial', other: 'Other',
 };
-const FAILURE = { card_declined: 'Card declined', insufficient_funds: 'Insufficient funds', expired_card: 'Card expired', no_card: 'No card on file' };
+const FAILURE = { card_declined: 'Card declined', insufficient_funds: 'Insufficient funds', expired_card: 'Card expired', no_card: 'No card on file', authentication_required: 'The bank wants the customer to confirm', provider_refused: 'Not sent: the provider refused the request', being_paid_by_customer: 'Not sent: the customer is paying it' };
 const REFUND = { requested_by_customer: 'Asked by the customer', duplicate: 'Charged twice', service_issue: 'Service problem', goodwill: 'Goodwill' };
 const INVOICE_REASON = { subscription_create: 'First invoice', subscription_cycle: 'Renewal', subscription_update: 'Upgrade', seats_added: 'Seats added' };
 function eventWords(e) {
@@ -522,8 +522,8 @@ async function showInvoice(id) {
         ${i.amount_refunded_cents ? `<div class="split"><span>Refunded</span><b>−${usd(i.amount_refunded_cents)}</b></div>` : ''}
       </div></div>
     <div class="grid2e">
-      <div class="panel"><h2>Payment tries</h2><div class="attempts">${i.attempts.map((a) => `<div class="attempt"><span class="dot ${a.status === 'succeeded' ? 'ok' : 'bad'}"></span><span>${a.status === 'succeeded' ? 'Paid' : esc(FAILURE[a.failure_code] ?? a.failure_code)}</span><span class="muted small">${esc(a.source)} · ${time(a.attempted_at)}</span></div>`).join('') || '<span class="muted">No tries yet.</span>'}</div></div>
-      <div class="panel"><h2>Credit notes</h2>${i.credit_notes.map((n) => `<div class="split"><span><span class="mono">${esc(n.number)}</span><br><span class="muted small">${esc(REFUND[n.reason] ?? n.reason)}${n.memo ? ` · ${esc(n.memo)}` : ''}</span></span><b>${usd(n.amount_cents)}</b></div>`).join('') || '<span class="muted">No refunds.</span>'}</div>
+      <div class="panel"><h2>Payment tries</h2><div class="attempts">${i.attempts.map((a) => `<div class="attempt"><span class="dot ${a.status === 'succeeded' ? 'ok' : 'bad'}"></span><span>${a.status === 'succeeded' ? 'Paid' : a.status === 'processing' ? 'Waiting for the bank’s answer' : a.status === 'unknown' ? 'Answer lost: check at the provider' : esc(FAILURE[a.failure_code] ?? a.failure_code)}</span><span class="muted small">${esc(a.source)} · ${time(a.attempted_at)}</span></div>`).join('') || '<span class="muted">No tries yet.</span>'}</div></div>
+      <div class="panel"><h2>Credit notes</h2>${i.credit_notes.map((n) => `<div class="split"><span><span class="mono">${esc(n.number)}</span><br><span class="muted small">${esc(REFUND[n.reason] ?? n.reason)}${n.memo ? ` · ${esc(n.memo)}` : ''}${n.status === 'succeeded' ? '' : ` · ${esc(n.status)}`}</span></span><b>${usd(n.amount_cents)}</b></div>`).join('') || '<span class="muted">No refunds.</span>'}</div>
     </div>
     <p class="muted small">Period ${date(i.period_start)} to ${date(i.period_end)} · due ${date(i.due_at)}${i.paid_at ? ` · paid ${time(i.paid_at)}` : ''}</p>`);
   card.querySelector('[data-act="retry"]')?.addEventListener('click', async (e) => {

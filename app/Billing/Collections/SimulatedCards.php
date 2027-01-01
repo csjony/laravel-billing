@@ -3,6 +3,7 @@
 namespace App\Billing\Collections;
 
 use App\Models\Invoice;
+use App\Models\PaymentAttempt;
 
 /**
  * A made-up card network for the demo and the tests, so failed payments and retries can be
@@ -16,7 +17,7 @@ use App\Models\Invoice;
  */
 final class SimulatedCards implements PaymentCollector
 {
-    public function charge(Invoice $invoice): ChargeResult
+    public function charge(Invoice $invoice, PaymentAttempt $attempt): ChargeResult
     {
         $card = $invoice->customer->card_last4;
 

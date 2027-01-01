@@ -39,7 +39,7 @@ class InvoiceResource extends JsonResource
                 'amount_cents' => $a->amount_cents, 'attempted_at' => $a->attempted_at,
             ])),
             'credit_notes' => $this->whenLoaded('creditNotes', fn () => $this->creditNotes->map(fn ($n) => [
-                'number' => $n->number, 'amount_cents' => $n->amount_cents, 'reason' => $n->reason, 'memo' => $n->memo, 'created_at' => $n->created_at,
+                'number' => $n->number, 'status' => $n->status, 'amount_cents' => $n->amount_cents, 'reason' => $n->reason, 'memo' => $n->memo, 'created_at' => $n->created_at,
             ])),
         ];
     }

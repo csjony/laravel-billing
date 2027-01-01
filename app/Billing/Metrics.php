@@ -43,7 +43,7 @@ final class Metrics
 
         $trials = $this->trialConversion($now->subDays(90), $now);
         $collected = (int) DB::table('payment_attempts')->where('status', 'succeeded')->whereBetween('attempted_at', [$monthAgo, $now])->sum('amount_cents');
-        $refunded = (int) DB::table('credit_notes')->whereBetween('created_at', [$monthAgo, $now])->sum('amount_cents');
+        $refunded = (int) DB::table('credit_notes')->where('status', '!=', 'failed')->whereBetween('created_at', [$monthAgo, $now])->sum('amount_cents');
         $dunning = Invoice::where('status', InvoiceStatus::Open)->where('attempt_count', '>', 0);
 
         return [

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Billing\Enums\InvoiceStatus;
+use App\Billing\Payments\PaymentGateway;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\CustomerResource;
 use App\Http\Resources\EventResource;
@@ -81,17 +82,32 @@ class CustomerController extends Controller
         return InvoiceResource::collection($customer->invoices()->with('lines')->latest('id')->paginate(20));
     }
 
-    /**
-     * Saves the card on file. With a payment provider this would take the provider's payment
-     * method id; the demo's simulated card network only needs the brand and last four digits.
-     */
-    public function updateCard(Request $request, Customer $customer)
+    /** Starts saving a card. The browser finishes it with Stripe.js, so no card number comes here. */
+    public function setupIntent(Customer $customer, PaymentGateway $gateway)
     {
-        $data = $request->validate([
-            'brand' => ['required', 'in:visa,mastercard,amex'],
-            'last4' => ['required', 'digits:4'],
-        ]);
-        $customer->update(['card_brand' => $data['brand'], 'card_last4' => $data['last4']]);
+        $intent = $gateway->createSetupIntent($customer);
+
+        return response()->json(['setup_intent_id' => $intent->id, 'client_secret' => $intent->clientSecret, 'status' => $intent->status]);
+    }
+
+    /**
+     * Saves the card on file: the one a finished SetupIntent confirmed, as Stripe describes it.
+     * The simulated card network has no cards to confirm, so there the brand and the last four
+     * digits are enough.
+     */
+    public function updateCard(Request $request, Customer $customer, PaymentGateway $gateway)
+    {
+        if (config('billing.collector') === 'simulated') {
+            $data = $request->validate([
+                'brand' => ['required', 'in:visa,mastercard,amex'],
+                'last4' => ['required', 'digits:4'],
+            ]);
+            $customer->update(['card_brand' => $data['brand'], 'card_last4' => $data['last4']]);
+        } else {
+            $data = $request->validate(['setup_intent' => ['required', 'string', 'regex:/^seti_[A-Za-z0-9]+$/']]);
+            $card = $gateway->savedCard($customer, $data['setup_intent']);
+            $customer->update(['stripe_payment_method_id' => $card->paymentMethodId, 'card_brand' => $card->brand, 'card_last4' => $card->last4]);
+        }
 
         return new CustomerResource($customer);
     }

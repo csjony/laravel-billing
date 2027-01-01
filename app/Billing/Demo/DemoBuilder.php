@@ -16,6 +16,7 @@ use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use RuntimeException;
 
 /**
  * The public demo: Lumen Notes, a made-up team notes app, and 14 months of its customers.
@@ -144,6 +145,9 @@ final class DemoBuilder
         $this->subscriptions->renewDue($t);
         $this->dunning->collectNew($t);
         $this->dunning->retryDue($t);
+        if ($this->subscriptions->errors + $this->dunning->errors > 0) {
+            throw new RuntimeException('The simulated billing run hit an error; see the log.');
+        }
     }
 
     private function createCatalog(): void
@@ -365,7 +369,7 @@ final class DemoBuilder
 
         $counts = [];
         $dest->transaction(function () use ($source, $dest, $booleans, &$counts) {
-            $dest->statement('TRUNCATE '.implode(', ', [...self::TABLES, 'webhook_events']).' RESTART IDENTITY CASCADE');
+            $dest->statement('TRUNCATE '.implode(', ', [...self::TABLES, 'webhook_events', 'idempotency_keys']).' RESTART IDENTITY CASCADE');
             foreach (self::TABLES as $table) {
                 $rows = $source->table($table)->orderBy('id')->get()->map(function ($row) use ($booleans, $table) {
                     $row = (array) $row;

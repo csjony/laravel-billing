@@ -18,8 +18,13 @@ return [
     'retry_days' => [3, 5, 7],
 
     // Charge new invoices from the card on file as soon as they're created. Off by default,
-    // since without a card collector invoices are paid through Stripe.js (POST /invoices/{id}/pay).
+    // since it needs saved cards; without it invoices are paid on a page (POST /invoices/{id}/pay).
     'auto_collect' => (bool) env('BILLING_AUTO_COLLECT', env('BILLING_DEMO', false)),
+
+    // Who charges the card on file: "stripe", or "simulated" for the demo and the tests. The
+    // simulated network marks invoices paid without any money moving, so it refuses to start
+    // in production outside the demo.
+    'collector' => env('BILLING_COLLECTOR', env('BILLING_DEMO', false) ? 'simulated' : 'stripe'),
 
     'stripe' => [
         'secret' => env('STRIPE_SECRET'),

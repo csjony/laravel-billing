@@ -17,6 +17,10 @@ class StripeWebhookController extends Controller
     {
         $secret = (string) config('billing.stripe.webhook_secret');
         $payload = $request->getContent();
+        // An empty secret is a key anyone can sign with.
+        if ($secret === '') {
+            return response()->json(['message' => 'The webhook secret is not configured.'], 503);
+        }
 
         try {
             StripeSignature::verify(
@@ -57,7 +61,7 @@ class StripeWebhookController extends Controller
             WebhookEvent::where('provider', 'stripe')->where('event_id', $event['id'])->update(['outcome' => $outcome]);
 
             return $outcome;
-        });
+        }, 3);
 
         Log::info('stripe.webhook', ['event_id' => $event['id'], 'type' => $event['type'], 'outcome' => $outcome]);
 

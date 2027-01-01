@@ -28,6 +28,7 @@ services:
       BILLING_API_KEY: ${BILLING_API_KEY:?Set BILLING_API_KEY}
       STRIPE_SECRET: ${STRIPE_SECRET:-}
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      BILLING_AUTO_COLLECT: ${BILLING_AUTO_COLLECT:-false}
     depends_on:
       db:
         condition: service_healthy
@@ -44,6 +45,8 @@ services:
       DB_USERNAME: postgres
       DB_PASSWORD: postgres
       CACHE_STORE: database
+      STRIPE_SECRET: ${STRIPE_SECRET:-}
+      BILLING_AUTO_COLLECT: ${BILLING_AUTO_COLLECT:-false}
     depends_on:
       app:
         condition: service_started

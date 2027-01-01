@@ -50,7 +50,7 @@ class StripePaymentTest extends TestCase
         $invoice = $this->openInvoice();
 
         $this->postJson("/api/invoices/{$invoice->id}/pay", [], $this->auth())
-            ->assertUnprocessable()
+            ->assertServiceUnavailable()
             ->assertJsonPath('message', 'The payment provider is unavailable. Please try again.');
         $this->assertNull($invoice->fresh()->stripe_payment_intent_id);
     }
@@ -59,7 +59,7 @@ class StripePaymentTest extends TestCase
     {
         Http::fake();
         $invoice = $this->openInvoice();
-        $invoice->update(['status' => 'paid']);
+        $invoice->update(['status' => 'paid', 'paid_at' => now()]);
 
         $this->postJson("/api/invoices/{$invoice->id}/pay", [], $this->auth())->assertUnprocessable();
         Http::assertNothingSent();

@@ -120,6 +120,47 @@ class GrowthBillingTest extends TestCase
             ->assertUnprocessable()->assertJsonPath('message', 'This coupon can no longer be used.');
     }
 
+    public function test_an_upgrade_credits_what_was_paid_not_the_list_price(): void
+    {
+        $this->plan('starter', 2000);
+        $this->plan('pro', 4000);
+        Coupon::create(['code' => 'HALF', 'name' => 'Half', 'percent_off' => 50, 'duration' => 'forever']);
+        Coupon::create(['code' => 'FIRST', 'name' => 'First', 'percent_off' => 50, 'duration' => 'once']);
+        $always = $this->start('starter', ['coupon' => 'HALF']); // paid 1000
+        $once = $this->start('starter', ['coupon' => 'FIRST']); // paid 1000
+        $late = $this->start('starter'); // paid 2000, discount from the next invoice
+        $this->postJson("/api/subscriptions/{$late->id}/coupon", ['coupon' => 'HALF'], $this->auth())->assertOk();
+
+        $this->travelTo(now()->parse('2026-03-16 22:00:00')); // half the period left
+        $lines = fn (Subscription $sub) => array_column($this->postJson("/api/subscriptions/{$sub->id}/change-plan", ['plan' => 'pro'], $this->auth())->assertOk()->json('invoice.lines'), 'amount_cents');
+        $this->assertSame([-500, 1000], $lines($always));
+        $this->assertSame([-500, 2000], $lines($once)); // the discount was for the first invoice only
+        $this->assertSame([-1000, 2000], $lines($late));
+    }
+
+    public function test_added_seats_get_the_running_discount(): void
+    {
+        $this->seatPlan('team', 1000);
+        Coupon::create(['code' => 'HALF', 'name' => 'Half', 'percent_off' => 50, 'duration' => 'forever']);
+        $sub = $this->start('team', ['seats' => 2, 'coupon' => 'HALF']);
+        $this->travelTo(now()->parse('2026-03-16 22:00:00'));
+        $this->postJson("/api/subscriptions/{$sub->id}/seats", ['seats' => 6], $this->auth())->assertOk()->assertJsonPath('invoice.total_cents', 1000);
+        // Twice in one second is two invoices, not a server error.
+        $this->postJson("/api/subscriptions/{$sub->id}/seats", ['seats' => 8], $this->auth())->assertOk()->assertJsonPath('invoice.total_cents', 500);
+    }
+
+    public function test_choosing_the_current_plan_takes_back_a_scheduled_downgrade(): void
+    {
+        $this->plan('starter', 1500);
+        $this->plan('pro', 4000);
+        $sub = $this->start('pro');
+        $this->postJson("/api/subscriptions/{$sub->id}/change-plan", ['plan' => 'starter'], $this->auth())->assertOk();
+        $this->assertNotNull($sub->fresh()->pending_plan_id);
+        $this->postJson("/api/subscriptions/{$sub->id}/change-plan", ['plan' => 'pro'], $this->auth())->assertOk();
+        $this->assertNull($sub->fresh()->pending_plan_id);
+        $this->postJson("/api/subscriptions/{$sub->id}/change-plan", ['plan' => 'pro'], $this->auth())->assertUnprocessable();
+    }
+
     public function test_upgrading_from_a_flat_plan_to_seats_is_an_expansion(): void
     {
         $this->plan('starter', 1500);
